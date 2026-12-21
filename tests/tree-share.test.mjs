@@ -448,9 +448,9 @@ test('sanitizeManifest rejects empty photos paired with non-empty files', () => 
   );
 });
 
-test('enforces maximum of 25 photos per share on client and server manifest', async () => {
-  assert.equal(MAX_SHARE_PHOTOS, 25);
-  assert.equal(MAX_PHOTOS, 25);
+test('enforces maximum photos per share on client and server manifest', async () => {
+  assert.equal(MAX_SHARE_PHOTOS, MAX_PHOTOS);
+  assert.ok(MAX_PHOTOS >= 40, '照片上限至少 40 张');
 
   const shareId = '95c39200-6ebb-4ee8-8fd1-fc323b236d3b';
   const makeFiles = (count) =>
@@ -463,38 +463,39 @@ test('enforces maximum of 25 photos per share on client and server manifest', as
     Array.from({ length: count }, (_, i) => ({ fileId: `photo-${i + 1}` }));
 
   const valid = sanitizeManifest(
-    { greeting, blessing: snapshot.blessing, themeId: 'classicEmerald', photos: makePhotos(25), files: makeFiles(25) },
+    { greeting, blessing: snapshot.blessing, themeId: 'classicEmerald', photos: makePhotos(MAX_PHOTOS), files: makeFiles(MAX_PHOTOS) },
     shareId
   );
-  assert.equal(valid.photos.length, 25);
+  assert.equal(valid.photos.length, MAX_PHOTOS);
 
   assert.throws(
     () =>
       sanitizeManifest(
-        { greeting, blessing: snapshot.blessing, themeId: 'classicEmerald', photos: makePhotos(26), files: makeFiles(26) },
+        { greeting, blessing: snapshot.blessing, themeId: 'classicEmerald', photos: makePhotos(MAX_PHOTOS + 1), files: makeFiles(MAX_PHOTOS + 1) },
         shareId
       ),
-    /25 张上限/
+    new RegExp(`${MAX_PHOTOS} 张上限`)
   );
 
   await assert.rejects(
-    createTreeShare({ ...snapshot, photos: new Array(26).fill(photoA) }, {
+    createTreeShare({ ...snapshot, photos: new Array(MAX_SHARE_PHOTOS + 1).fill(photoA) }, {
       ...settings,
       storage: newStorage(),
       request: async () => {
         throw new Error('should not call request');
       },
     }),
-    /25 张照片/
+    new RegExp(`${MAX_SHARE_PHOTOS} 张照片`)
   );
 });
 
-test('handleTreeShareAction begin enforces 25 active cloud photos per user while allowing reuse', async () => {
+test('handleTreeShareAction begin enforces MAX_PHOTOS active cloud photos per user while allowing reuse', async () => {
   const shareId = '95c39200-6ebb-4ee8-8fd1-fc323b236d3b';
   const browserId = '12345678-1234-4234-8234-123456789abc';
   const key64 = 'a'.repeat(64);
+  const existing = MAX_PHOTOS - 5;
 
-  const owned = Array.from({ length: 20 }, (_, i) => ({
+  const owned = Array.from({ length: existing }, (_, i) => ({
     sha256: `e${i.toString(16).padStart(63, '0')}`,
   }));
 
@@ -532,7 +533,7 @@ test('handleTreeShareAction begin enforces 25 active cloud photos per user while
     },
   });
 
-  // 20 existing + 6 new = 26 -> rejected
+  // existing + 6 new = MAX_PHOTOS + 1 -> rejected
   const sixNew = Array.from({ length: 6 }, (_, i) => ({
     fileId: `new-${i + 1}`,
     bytes: 100,
@@ -540,15 +541,15 @@ test('handleTreeShareAction begin enforces 25 active cloud photos per user while
   }));
   await assert.rejects(
     handleTreeShareAction(makeBeginInput(sixNew), makeDb(), 'c'.repeat(64)),
-    /最多可上传 25 张照片/
+    new RegExp(`最多可上传 ${MAX_PHOTOS} 张照片`)
   );
 
-  // 20 existing + 5 new = 25 -> allowed
+  // existing + 5 new = MAX_PHOTOS -> allowed
   const fiveNew = sixNew.slice(0, 5);
   const okNew = await handleTreeShareAction(makeBeginInput(fiveNew), makeDb(), 'c'.repeat(64));
   assert.equal(okNew.shareId, shareId);
 
-  // 20 existing + 6 reused hashes = 20 total -> allowed
+  // existing + 6 reused hashes -> still below MAX_PHOTOS -> allowed
   const reusedSix = owned.slice(0, 6).map((row, i) => ({
     fileId: `reuse-${i + 1}`,
     bytes: 100,

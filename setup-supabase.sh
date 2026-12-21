@@ -113,7 +113,7 @@ curl -fsS -X POST "${SB_HEADER[@]}" \
   -F "file=@supabase/functions/tree-share/handler.mjs;filename=handler.mjs" \
   -F "file=@supabase/functions/tree-share/validation.mjs;filename=validation.mjs" \
   -F "metadata=${META};type=application/json" \
-  "${SB_API}/projects/${PROJECT_REF}/functions/deploy" -o /tmp/sb_fn.json || {
+  "${SB_API}/projects/${PROJECT_REF}/functions/deploy?slug=tree-share" -o /tmp/sb_fn.json || {
     echo "      函数部署失败:"
     cat /tmp/sb_fn.json 2>/dev/null || true
     exit 1
