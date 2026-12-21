@@ -15,8 +15,8 @@
  *  切勿把 service_role 密钥写进本文件或任何前端代码。
  */
 export const APP_CONFIG = {
-  SUPABASE_URL: 'https://zpqbbawremufcxxszgde.supabase.co',
-  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_TrHJT1OLWQ-mmoypikTASw_u9oHFaYi',
+  SUPABASE_URL: 'https://nrotnsxsqgjbicytllms.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5yb3Ruc3hzcWdqYmljeXRsbG1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDg5NzIsImV4cCI6MjExMzQyNDk3Mn0.8TXGtM77K8fssEM3IIRVhcWgajxqZDMNxcd3g7wRX3A',
   UPLOAD_PAGE: '',
 };
 
