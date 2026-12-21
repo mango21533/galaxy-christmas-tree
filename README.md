@@ -1,5 +1,7 @@
 # Galaxy Christmas Tree · 星河粒子圣诞树
 
+> **自用改造版（Fork）**：在原项目基础上新增「车机扫码上传照片」功能，并把 Supabase / 上传页地址集中到 `src/config/app.config.js`，方便改成自己的服务。原作者署名与版权声明均完整保留，详见文末「开源说明与版权声明」。
+
 基于 **Three.js (WebGL2 GLSL ES 3.00)** 与 **MediaPipe Hands** 构建的互动 3D 星河粒子圣诞树，融合螺旋生长开场动画、多主题切换、可编辑冬日祝福与粒子文字烟花、内置圣诞音乐与真实烟花音效、3D 圆形流金照片画廊、二维码分享与摄像头手势交互。
 
 - **在线体验（GitHub Pages）**：https://zwxll.github.io/galaxy-christmas-tree/
@@ -52,6 +54,23 @@
 | `M` | 开启 / 静音音乐与音效 |
 | `N` | 切换内置圣诞曲目 |
 | `R` / `F` / `H` | 重置视角 / 切换全屏 / 收起或展开工具栏 |
+
+## 自用改造：扫码上传照片（Fork 版新增）
+
+面向车机等**无法方便选择本地文件**的浏览器：车机显示二维码 → 手机微信扫码选择照片上传 → 车机自动把照片显示到圣诞树上。
+
+- 车机端：工具栏「扫码上传」按钮 → 弹出二维码 → 每 4 秒自动轮询房间，发现新照片即同步（同一房间刷新页面后仍然有效）。
+- 手机端：扫码打开 `upload.html`，选照片（最多 25 张）→ 上传到你自己的 Supabase → 回到车机即可看到。
+- 「刷新二维码」会作废旧房间并生成新房间；二维码相当于上传凭证，请勿发给陌生人。
+
+相关文件：
+- `src/config/app.config.js` —— **只需改这里**：填你自己的 Supabase URL / Publishable Key，以及上传页地址（留空即用当前站点的 `upload.html`）。
+- `src/storage/RoomSession.js` —— 房间凭证持久化、二维码 token 编解码。
+- `src/storage/TreeShare.js` —— `createTreeShare` 支持 `credentials`（房间模式）。
+- `src/ui/RoomUploadDialog.js` —— 车机端二维码弹窗与轮询。
+- `upload.html` / `src/upload-main.js` —— 手机端上传页。
+
+部署步骤见 [docs/自建Supabase部署指南.md](./docs/自建Supabase部署指南.md)。
 
 ## 本地开发
 

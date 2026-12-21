@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050308" />
+  <meta name="referrer" content="no-referrer" />
+  <title>上传照片 · 星河圣诞树</title>
+  <style>
+    :root {
+      --gold: #f9dda0;
+      --gold-soft: rgba(249, 221, 160, 0.24);
+      --pink: #f3a6d2;
+      --text: #f7e4f0;
+      --muted: #b8a7c4;
+      --panel: rgba(18, 12, 26, 0.86);
+      --line: rgba(249, 221, 160, 0.22);
+      --err: #ff9aa8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(120% 80% at 50% -10%, rgba(243, 166, 210, 0.20), transparent 60%),
+        radial-gradient(100% 70% at 50% 110%, rgba(249, 221, 160, 0.16), transparent 60%),
+        #050308;
+      background-attachment: fixed;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px calc(40px + env(safe-area-inset-bottom));
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px 20px 22px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5), inset 0 0 40px rgba(249, 221, 160, 0.04);
+      backdrop-filter: blur(12px);
+    }
+    .brand { text-align: center; font-size: 13px; letter-spacing: 2px; color: var(--gold); opacity: 0.9; }
+    h1 { font-size: 21px; text-align: center; margin: 10px 0 4px; font-weight: 700; }
+    .sub { text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 18px; }
+    .btn {
+      display: block; width: 100%; border: 0; border-radius: 14px; cursor: pointer;
+      font-size: 16px; font-weight: 700; padding: 15px 18px; color: #2b1a12;
+      background: linear-gradient(135deg, var(--gold), #f6b8d8);
+      box-shadow: 0 8px 24px var(--gold-soft); transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn:active { transform: scale(.985); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.ghost {
+      background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none;
+      font-weight: 500; font-size: 14px; padding: 12px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 8px; }
+    .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #0d0912; border: 1px solid var(--line); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .del {
+      position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%;
+      border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 16px; line-height: 24px; cursor: pointer;
+    }
+    .status { min-height: 22px; text-align: center; font-size: 13px; color: var(--gold); margin: 12px 0 4px; }
+    .status.err { color: var(--err); }
+    .tip { color: var(--muted); font-size: 12px; line-height: 1.7; text-align: center; margin: 14px 0 0; }
+    .ok { text-align: center; padding: 26px 6px 10px; }
+    .ok .tick { font-size: 46px; }
+    .hidden { display: none !important; }
+    .count { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+    .row { display: flex; gap: 10px; margin-top: 10px; }
+    .row .btn { flex: 1; }
+    .credit { text-align: center; font-size: 11px; color: rgba(184,167,196,.5); margin-top: 18px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">✧ GALAXY CHRISTMAS TREE ✧</div>
+    <h1>上传照片到星河圣诞树</h1>
+    <p class="sub" id="subtitle">选择照片上传，车机屏幕上的圣诞树会自动显示。</p>
+
+    <section id="step-pick">
+      <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+      <button id="btn-select" class="btn" type="button">＋ 选择照片</button>
+      <p class="count" id="count">已选 0 张 · 最多 25 张</p>
+      <div class="grid" id="grid"></div>
+      <button id="btn-upload" class="btn" type="button" disabled>上传到车机</button>
+      <p class="tip">照片只会上传到你自己的云端空间，用于这棵圣诞树。上传后无需停留，可随时关闭本页。</p>
+    </section>
+
+    <section id="step-done" class="ok hidden">
+      <div class="tick">🎄</div>
+      <h1>上传成功</h1>
+      <p class="sub">回到车机屏幕，圣诞树会在几秒内自动刷新显示照片。</p>
+      <button id="btn-more" class="btn ghost" type="button">继续添加照片</button>
+    </section>
+
+    <p class="status hidden" id="status" role="status"></p>
+  </main>
+  <script type="module" src="/src/upload-main.js"></script>
+</body>
+</html>

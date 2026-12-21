@@ -1434,3 +1434,38 @@ body.gesture-active .sound-toggle {
   scale: 0.72;
   border-width: 2px;
 }
+
+/* ===== 车机端「扫码上传」房间弹窗 ===== */
+.room-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 2, 8, 0.72);
+  backdrop-filter: blur(8px);
+}
+.room-modal-card {
+  width: min(420px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: linear-gradient(160deg, rgba(26, 16, 36, 0.96), rgba(10, 6, 16, 0.96));
+  border: 1px solid rgba(249, 221, 160, 0.28);
+  border-radius: 18px;
+  padding: 20px 22px 22px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.6), inset 0 0 40px rgba(249, 221, 160, 0.05);
+}
+.room-qr-wrap {
+  display: grid;
+  place-items: center;
+  margin: 16px auto 10px;
+  padding: 14px;
+  width: fit-content;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+.room-qr-wrap canvas { display: block; width: 220px; height: 220px; }
+.room-status { text-align: center; font-size: 13px; color: var(--gold, #f9dda0); min-height: 20px; margin: 12px 0 6px; }
+.room-status.err { color: #ff9aa8; }

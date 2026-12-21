@@ -185,11 +185,30 @@ async function compressTreePhoto(url) {
   return dataUrl;
 }
 
+/** 生成一套全新的房间上传凭证（车机端持有，二维码携带给手机） */
+export function newRoomCredentials() {
+  return {
+    browserId: randomUuid(),
+    browserKey: secret(),
+    shareId: randomUuid(),
+    managementKey: secret(),
+  };
+}
+
+/** 校验房间凭证格式 */
+export function isRoomCredentials(value) {
+  return Boolean(
+    value && uuid.test(value.browserId) && key.test(value.browserKey) &&
+    uuid.test(value.shareId) && key.test(value.managementKey)
+  );
+}
+
 export async function createTreeShare({ greeting, blessing, themeId, photos = [] }, {
   storage = localStorage,
   compress = compressTreePhoto,
   request = requestTreeShare,
   onProgress = () => {},
+  credentials = null,
 } = {}) {
   if (!Array.isArray(photos) || photos.length > MAX_SHARE_PHOTOS) {
     throw new Error(`最多选择 ${MAX_SHARE_PHOTOS} 张照片`);
@@ -211,23 +230,38 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
     manifest.photos.push({ fileId: image.file.fileId });
   }
 
-  let identity = treeShareIdentity(storage);
-  if (!identity) {
-    identity = { browserId: randomUuid(), browserKey: secret() };
-    save(storage, IDENTITY_KEY, identity);
-  }
-  const manifestHash = await digest(new TextEncoder().encode(JSON.stringify(manifest)));
-  const draftKey = 'galaxy_tree_share_pending:' + identity.browserId + ':' + manifestHash;
-  let draft = stored(storage, draftKey);
-  if (!uuid.test(draft?.shareId) || !key.test(draft?.managementKey)) {
-    draft = { shareId: randomUuid(), managementKey: secret() };
-    save(storage, draftKey, draft);
+  let identity;
+  let draft;
+  let draftKey = null;
+  if (credentials) {
+    // 房间模式：车机在「扫码上传」时生成凭证并放进二维码，手机沿用同一套凭证。
+    // 每次上传都用一个全新的 sessionId（避免与上次同 manifest 的会话冲突），
+    // 但通过 begin 的 targetId 固定写回车机持有的 shareId，finish 时覆盖房间快照。
+    if (!isRoomCredentials(credentials)) throw new Error('房间凭证无效，请重新扫码');
+    identity = { browserId: credentials.browserId, browserKey: credentials.browserKey };
+    draft = { shareId: randomUuid(), managementKey: credentials.managementKey };
+  } else {
+    identity = treeShareIdentity(storage);
+    if (!identity) {
+      identity = { browserId: randomUuid(), browserKey: secret() };
+      save(storage, IDENTITY_KEY, identity);
+    }
+    const manifestHash = await digest(new TextEncoder().encode(JSON.stringify(manifest)));
+    draftKey = 'galaxy_tree_share_pending:' + identity.browserId + ':' + manifestHash;
+    draft = stored(storage, draftKey);
+    if (!uuid.test(draft?.shareId) || !key.test(draft?.managementKey)) {
+      draft = { shareId: randomUuid(), managementKey: secret() };
+      save(storage, draftKey, draft);
+    }
   }
   const auth = { ...identity, ...draft };
 
   try {
     onProgress('正在检查云端空间…');
-    const { uploadedIds } = await request({ action: 'begin', ...auth, manifest });
+    const beginInput = credentials
+      ? { action: 'begin', ...auth, targetId: credentials.shareId, manifest }
+      : { action: 'begin', ...auth, manifest };
+    const { uploadedIds } = await request(beginInput);
     const uploaded = new Set(uploadedIds);
     for (const { file, dataUrl } of images.values()) {
       if (uploaded.has(file.fileId)) continue;
@@ -237,10 +271,10 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
     }
     onProgress('正在发布圣诞树…');
     const { shareId } = await request({ action: 'finish', ...auth });
-    storage.removeItem(draftKey);
+    if (draftKey) storage.removeItem(draftKey);
     return shareId;
   } catch (error) {
-    if (['上传会话已关闭', '此分享链接已失效，请重新分享'].includes(error.message)) {
+    if (draftKey && ['上传会话已关闭', '此分享链接已失效，请重新分享'].includes(error.message)) {
       storage.removeItem(draftKey);
     }
     throw error;

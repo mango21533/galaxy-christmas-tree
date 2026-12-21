@@ -6,6 +6,7 @@ import { setupMobileLandscape } from './ui/MobileLandscape.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { PhotoStore } from './storage/PhotoStore.js';
 import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
+import { RoomUploadDialog } from './ui/RoomUploadDialog.js';
 
 const canvas = document.getElementById('scene');
 const errorOverlay = document.getElementById('webgl-error');
@@ -160,6 +161,20 @@ async function start() {
     experience.mobile,
     () => controls.setToolbarHidden(true)
   );
+
+  // 车机本地模式：启用「扫码上传」房间。分享模式下隐藏该按钮。
+  const btnRoomUpload = document.getElementById('btn-room-upload');
+  if (sharedTree || !btnRoomUpload) {
+    btnRoomUpload?.classList.add('hidden');
+  } else {
+    const roomDialog = new RoomUploadDialog({
+      experience,
+      onPhotosChanged: () => controls.refreshPhotoUI(),
+      onStatus: () => {},
+    });
+    btnRoomUpload.addEventListener('click', () => roomDialog.open());
+  }
+
   syncPlayback();
   controls.updateStatus({
     count: experience.treeParticles.particleCount,
