@@ -51,7 +51,7 @@ if [[ "$HTTP_CODE" == "201" ]]; then
 elif [[ "$HTTP_CODE" == "422" ]]; then
   echo "      仓库已存在，跳过创建"
 else
-  echo "      建仓失败（HTTP $HTTP_CODE）："
+  echo "      建仓失败（HTTP ${HTTP_CODE}）:"
   cat /tmp/gh_create_result.json 2>/dev/null || true
   echo
   echo "      如果是 'Resource not accessible'，说明 Token 权限不足，请确认勾选了 repo + workflow。"
@@ -92,7 +92,7 @@ if [[ "$HTTP_CODE" == "201" || "$HTTP_CODE" == "204" ]]; then
 elif [[ "$HTTP_CODE" == "409" ]]; then
   echo "      Pages 之前已配置，继续等待构建..."
 else
-  echo "      Pages 配置返回 HTTP $HTTP_CODE："
+  echo "      Pages 配置返回 HTTP ${HTTP_CODE} :"
   cat /tmp/gh_pages_result.json 2>/dev/null || true
   echo
   echo "      不影响代码推送；可稍后到仓库 Settings > Pages 手动选择 GitHub Actions。"
@@ -116,7 +116,7 @@ if [[ "$STATUS" == "built" ]]; then
   echo " 访问地址：https://${OWNER}.github.io/${REPO}/"
   echo " 手机上传页：https://${OWNER}.github.io/${REPO}/upload.html"
 else
-  echo " 代码已推送，Pages 仍在构建中（当前状态：$STATUS）。"
+  echo " 代码已推送，Pages 仍在构建中（当前状态：${STATUS}）。"
   echo " 请稍后访问：https://${OWNER}.github.io/${REPO}/"
   echo " 若长时间无法访问，到仓库 Actions 页查看构建日志。"
 fi
