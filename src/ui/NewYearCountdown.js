@@ -150,11 +150,12 @@ export class NewYearCountdown {
       const key = 'celebrate';
       if (key !== this.lastRendered) {
         this.lastRendered = key;
+        this.element.classList.add('is-fullscreen');
         this.element.classList.add('is-celebrate');
         this.element.classList.remove('is-urgent');
-        if (this.labelElement) this.labelElement.textContent = '2027 新年快乐';
+        if (this.labelElement) this.labelElement.textContent = '跨入 2027';
         if (this.digitsElement) this.digitsElement.textContent = '2027';
-        if (this.subElement) this.subElement.textContent = '愿新的一年，所念皆如愿';
+        if (this.subElement) this.subElement.textContent = '新年快乐 · 愿新的一年，所念皆如愿';
       }
       if (!this.midnightFired) {
         this.midnightFired = true;
@@ -168,9 +169,10 @@ export class NewYearCountdown {
     this.lastRendered = text;
     this.element.classList.remove('is-celebrate');
     this.element.classList.toggle('is-urgent', state.urgent);
+    this.element.classList.toggle('is-fullscreen', state.urgent);
     if (this.labelElement) this.labelElement.textContent = '距离 2027 还有';
     if (this.digitsElement) this.digitsElement.textContent = text;
-    if (this.subElement) this.subElement.textContent = state.urgent ? '一起迎接新年 ✦' : '星河跨年树 · 一起迎接新年';
+    if (this.subElement) this.subElement.textContent = state.urgent ? '最后 10 秒 · 一起跨入 2027 ✦' : '星河跨年树 · 一起迎接新年';
   }
 
   _setVisible(visible) {

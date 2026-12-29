@@ -98,12 +98,17 @@ test('controller renders digits, celebrates once at midnight, and can be dismiss
     assert.equal(element.classList.contains('is-visible'), true);
     assert.equal(digits.textContent, '00:00:02');
     assert.equal(label.textContent, '距离 2027 还有');
+    assert.equal(element.classList.contains('is-urgent'), true);
+    assert.equal(element.classList.contains('is-fullscreen'), true);
+    assert.match(sub.textContent, /最后 10 秒/);
 
     now = local(2027, 1, 1, 0, 0, 0);
     countdown.tick();
     countdown.tick();
     assert.equal(digits.textContent, '2027');
+    assert.equal(label.textContent, '跨入 2027');
     assert.equal(element.classList.contains('is-celebrate'), true);
+    assert.equal(element.classList.contains('is-fullscreen'), true);
     assert.equal(element.classList.contains('is-urgent'), false);
     assert.equal(onMidnight.mock.callCount(), 1);
 
@@ -114,6 +119,52 @@ test('controller renders digits, celebrates once at midnight, and can be dismiss
 
     countdown.dismiss();
     assert.equal(element.classList.contains('hidden'), true);
+  } finally {
+    globalThis.requestAnimationFrame = prevRaf;
+  }
+});
+
+test('fullscreen only engages in the final ten seconds and stays transparent at midnight', () => {
+  const prevRaf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => cb();
+  try {
+    const element = mockElement();
+    const digits = mockElement();
+    const label = mockElement();
+    const sub = mockElement();
+    let now = local(2026, 12, 31, 23, 59, 45);
+    const onMidnight = mock.fn();
+    const countdown = new NewYearCountdown({
+      element,
+      digitsElement: digits,
+      labelElement: label,
+      subElement: sub,
+      now: () => now,
+      onMidnight,
+    });
+
+    countdown.tick();
+    assert.equal(element.classList.contains('is-fullscreen'), false);
+    assert.equal(element.classList.contains('is-urgent'), false);
+    assert.equal(digits.textContent, '00:00:15');
+
+    now = local(2026, 12, 31, 23, 59, 50);
+    countdown.tick();
+    assert.equal(digits.textContent, '00:00:10');
+    assert.equal(element.classList.contains('is-fullscreen'), true);
+    assert.equal(element.classList.contains('is-urgent'), true);
+    assert.equal(onMidnight.mock.callCount(), 0);
+
+    now = local(2026, 12, 31, 23, 59, 59);
+    countdown.tick();
+    assert.equal(digits.textContent, '00:00:01');
+
+    now = local(2027, 1, 1, 0, 0, 0);
+    countdown.tick();
+    assert.equal(element.classList.contains('is-celebrate'), true);
+    assert.equal(element.classList.contains('is-fullscreen'), true);
+    assert.equal(element.classList.contains('is-urgent'), false);
+    assert.equal(onMidnight.mock.callCount(), 1);
   } finally {
     globalThis.requestAnimationFrame = prevRaf;
   }

@@ -179,8 +179,18 @@ async function start() {
   const countdown = new NewYearCountdown({
     search: location.search,
     onMidnight: () => {
-      if (experience.introCompleted && !experience.photoFireworks.playing) {
+      const tryLaunch = () => {
+        if (experience.photoFireworks.playing) return true;
+        if (!experience.introCompleted) return false;
         controls.playFireworksWithoutPhotos();
+        return true;
+      };
+      if (!tryLaunch()) {
+        let waited = 0;
+        const waiter = setInterval(() => {
+          waited += 200;
+          if (tryLaunch() || waited >= 20000) clearInterval(waiter);
+        }, 200);
       }
     },
   });
