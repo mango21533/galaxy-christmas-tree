@@ -181,7 +181,7 @@ export class NewYearCountdown {
     this.element.classList.toggle('is-fullscreen', state.urgent);
     if (this.labelElement) this.labelElement.textContent = '距离 2027 还有';
     if (this.digitsElement) this.digitsElement.textContent = text;
-    if (this.subElement) this.subElement.textContent = state.urgent ? '最后 10 秒 · 一起跨入 2027 ✦' : '星河跨年树 · 一起迎接新年';
+    if (this.subElement) this.subElement.textContent = state.urgent ? '' : '星河跨年树 · 一起迎接新年';
     this.onTick?.({ text, parts: state.parts, remainingMs: state.remainingMs, urgent: state.urgent });
   }
 

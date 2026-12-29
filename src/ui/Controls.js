@@ -244,7 +244,7 @@ export class Controls {
     return promise;
   }
 
-  _waitForBlessingFonts(blessing, timeoutMs = 2200) {
+  _waitForBlessingFonts(blessing, timeoutMs = 320) {
     const preload = this._preloadBlessingFonts(blessing);
     return new Promise((resolve) => {
       let settled = false;
@@ -301,7 +301,7 @@ export class Controls {
     const runId = this.poetryRunId;
 
     const preloadPromise = this._preloadBlessingFonts(this.blessing);
-    const fontReady = await this._waitForBlessingFonts(this.blessing, 2200);
+    const fontReady = await this._waitForBlessingFonts(this.blessing, 320);
     if (runId !== this.poetryRunId || !this.introPoetry) return;
 
     this.introPoetry.classList.toggle('poetry-font-ready', fontReady);

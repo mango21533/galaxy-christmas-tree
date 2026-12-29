@@ -1615,6 +1615,10 @@ body.gesture-active .sound-toggle {
   margin-top: clamp(12px, 2.8vh, 30px);
 }
 
+.newyear-countdown.is-fullscreen .countdown-sub:empty {
+  display: none;
+}
+
 @keyframes countdown-sweep {
   to { transform: rotate(360deg); }
 }

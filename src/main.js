@@ -52,6 +52,13 @@ function showFatalError(msg) {
 
 async function start() {
   const sound = new SoundEngine({ deferStart: true });
+  // 尽量免手势自动播放：页面加载、首帧、切回前台时主动尝试恢复音频
+  const autoPlayMusic = () => {
+    sound.retryAutoPlay?.().catch(() => {});
+  };
+  autoPlayMusic();
+  window.addEventListener('pageshow', autoPlayMusic);
+  window.addEventListener('focus', autoPlayMusic);
   const tryUnlockAudio = (e) => {
     if (e.target?.closest?.('#btn-sound, #btn-music-next')) return;
     sound.unlock({ fromGesture: true });
@@ -65,7 +72,10 @@ async function start() {
   } else {
     document.addEventListener('WeixinJSBridgeReady', unlockInWeChat, { once: true });
   }
-  document.addEventListener('visibilitychange', () => sound.setPageHidden(document.hidden));
+  document.addEventListener('visibilitychange', () => {
+    sound.setPageHidden(document.hidden);
+    if (!document.hidden) autoPlayMusic();
+  });
 
   if (sharedId !== null) {
     errorTitle.textContent = '正在打开跨年树分享';
@@ -89,6 +99,7 @@ async function start() {
     onFireworkSound: (type, detail) => sound.playFireworkEvent(type, detail),
     onFirstFrame: () => {
       sound.markSceneReady();
+      autoPlayMusic();
       setTimeout(() => {
         if (sound.isPendingUnlock) controls?.showAutoplayHint();
       }, 180);
@@ -98,9 +109,16 @@ async function start() {
       controls?.cancelIntroPoetry();
       syncPlayback();
     },
-    onIntroReveal: () => document.body.classList.remove('intro-pending'),
-    onIntroComplete: () => {
+    onIntroReveal: () => {
+      document.body.classList.remove('intro-pending');
+      autoPlayMusic();
+      // 祝福语与「Happy New Year 2027」标题同时出现
       controls?.playIntroPoetry();
+      syncPlayback();
+    },
+    onIntroComplete: () => {
+      if (!controls?.openingPlaying) controls?.playIntroPoetry();
+      autoPlayMusic();
       syncPlayback();
       handController.schedulePreload();
     },

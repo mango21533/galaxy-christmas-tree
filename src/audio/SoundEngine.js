@@ -47,6 +47,8 @@ export class SoundEngine {
     this._samplesPromise = null;
     this._preloadTimer = 0;
     this._duckRestoreTimer = 0;
+    this._autoRetryTimer = 0;
+    this._resumePending = false;
     this._lastLiftMs = 0;
     this.lastSparkMs = 0;
     this.sparkIndex = 0;
@@ -174,9 +176,51 @@ export class SoundEngine {
         data[i] = Math.random() * 2 - 1;
       }
       this.noiseBuffer = buf;
+
+      // 免手势自动播放：若上下文被策略挂起，轻量定时重试恢复，直到真正开始播放
+      // （车机浏览器/已授权站点通常首次尝试即可直接播放）。
+      if (typeof window !== 'undefined' && typeof document !== 'undefined' && !this._autoRetryTimer) {
+        this._autoRetryTimer = globalThis.setInterval(() => {
+          if (this.isPlaying || this.suspendedByPage) return;
+          this._attemptContextResume();
+        }, 1200);
+      }
     }
 
     return this.ctx;
+  }
+
+  _attemptContextResume() {
+    if (this._resumePending) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'suspended' || typeof ctx.resume !== 'function') return;
+    try {
+      this._resumePending = true;
+      const p = ctx.resume();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          this._resumePending = false;
+          if (!this.enabled || this.suspendedByPage) return;
+          if (this.readyToPlay && this.ctx?.state === 'running' && !this.musicTimer) {
+            this.startMusicPlayback();
+          }
+          this._emitChange();
+        }).catch(() => {
+          this._resumePending = false;
+        });
+      } else {
+        this._resumePending = false;
+      }
+    } catch {
+      this._resumePending = false;
+    }
+  }
+
+  // 无用户手势的自动播放尝试：页面加载、首帧、切回前台时调用
+  async retryAutoPlay() {
+    if (!this.enabled || this.suspendedByPage) return false;
+    if (this.isPlaying) return true;
+    return this.unlock({ fromGesture: false });
   }
 
   _scheduleFireworkPreload() {
@@ -604,10 +648,20 @@ export class SoundEngine {
       this._primeIOSAudio(ctx);
     }
     if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && typeof ctx.resume === 'function') {
-      try {
-        await ctx.resume();
-      } catch {
-        // 浏览器尚未解锁手势时等待下次交互
+      if (fromGesture) {
+        try {
+          await ctx.resume();
+          this._resumePending = false;
+        } catch {
+          // 浏览器尚未解锁手势时等待下次交互
+        }
+      } else {
+        // 非手势：自动尝试恢复；若被策略挂起则交给定时重试，不阻塞
+        this._attemptContextResume();
+        if (ctx.state !== 'running') {
+          this._emitChange();
+          return false;
+        }
       }
     }
     if (!this.enabled || this.suspendedByPage) return false;
@@ -693,6 +747,10 @@ export class SoundEngine {
     globalThis.clearTimeout(this._preloadTimer);
     this._preloadTimer = 0;
     globalThis.clearTimeout(this._duckRestoreTimer);
+    if (this._autoRetryTimer) {
+      globalThis.clearInterval(this._autoRetryTimer);
+      this._autoRetryTimer = 0;
+    }
     if (this.ctx && typeof this.ctx.close === 'function') {
       try {
         this.ctx.close();

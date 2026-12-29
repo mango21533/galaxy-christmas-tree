@@ -119,7 +119,7 @@ test('controller renders digits, celebrates once at midnight, and can be dismiss
     assert.equal(label.textContent, '距离 2027 还有');
     assert.equal(element.classList.contains('is-urgent'), true);
     assert.equal(element.classList.contains('is-fullscreen'), true);
-    assert.match(sub.textContent, /最后 10 秒/);
+    assert.equal(sub.textContent, '');
 
     now = local(2027, 1, 1, 0, 0, 0);
     countdown.tick();
