@@ -10,18 +10,17 @@ import {
   exitFullscreen,
 } from './MobileLandscape.js';
 
-const GREETING_STORAGE_KEY = 'galaxy_tree_greeting';
-const BLESSING_STORAGE_KEY = 'galaxy_tree_blessing';
-const DEFAULT_GREETING = 'Merry Christmas';
+const GREETING_STORAGE_KEY = 'galaxy_newyear_greeting';
+const BLESSING_STORAGE_KEY = 'galaxy_newyear_blessing';
+const DEFAULT_GREETING = 'Happy New Year 2027';
 
 const DEFAULT_BLESSING = {
   to: 'TO: 亲爱的你',
   lines: [
-    '圣诞快乐！',
-    '但愿这个冬天，爱与好运同在，',
-    '在无法预料的未来里，',
-    '我们平安就好。',
-    '祝眉目舒展，顺问冬安。',
+    '2027 新年快乐！',
+    '愿新的一年，所念皆如愿，',
+    '烟火向星辰，所愿皆成真。',
+    '岁岁常欢愉，年年皆胜意。',
   ],
 };
 
@@ -202,7 +201,7 @@ export class Controls {
   }
 
   _getBlessingChars(blessing = this.blessing) {
-    const text = [blessing?.to, ...(blessing?.lines || []), blessing?.sender, blessing?.fireworkText || '圣诞快乐']
+    const text = [blessing?.to, ...(blessing?.lines || []), blessing?.sender, blessing?.fireworkText || '新年快乐']
       .join('').replace(/\s+/g, '');
     return Array.from(new Set(text));
   }
@@ -511,7 +510,7 @@ export class Controls {
 
   updateStatus({ count, ms, mode, theme, fps }) {
     const modeText =
-      mode === 'SCATTER' ? '星云态' : mode === 'FOCUS' ? '照片聚焦' : '圣诞树';
+      mode === 'SCATTER' ? '星云态' : mode === 'FOCUS' ? '照片聚焦' : '跨年树';
     const fpsPart = fps ? ` · ${fps} FPS` : '';
     const timePart = ms !== undefined ? ` · ${ms} ms` : '';
     this.statusEl.textContent = `${count.toLocaleString()} 粒子 · ${theme} · ${modeText}${fpsPart}${timePart}`;
@@ -584,7 +583,7 @@ export class Controls {
     if (!count) {
       const empty = document.createElement('div');
       empty.className = 'photo-empty';
-      empty.textContent = '暂无挂件照片，点击「上传照片」即可添加到圣诞树。';
+      empty.textContent = '暂无挂件照片，点击「上传照片」即可添加到跨年树。';
       this.photoGrid.appendChild(empty);
       return;
     }

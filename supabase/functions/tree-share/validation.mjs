@@ -3,6 +3,7 @@ export const BROWSER_LIMIT = 20_000_000;
 export const GLOBAL_LIMIT = 900_000_000;
 export const MAX_PHOTOS = 40;
 export const ALLOWED_THEMES = new Set([
+  'newYearGold',
   'pinkGold',
   'auroraIce',
   'classicEmerald',
@@ -87,7 +88,7 @@ export function sanitizeManifest(value, shareId) {
     throw new Error('照片数量、引用或 20MB 容量不符合要求');
   }
 
-  const greeting = text(value.greeting, 60).replace(/\s+/g, ' ').trim() || 'Merry Christmas';
+  const greeting = text(value.greeting, 60).replace(/\s+/g, ' ').trim() || 'Happy New Year 2027';
   const rawBlessing = value.blessing && typeof value.blessing === 'object' ? value.blessing : {};
   const blessing = {
     to: text(rawBlessing.to, 40),

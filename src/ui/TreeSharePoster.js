@@ -20,14 +20,14 @@ function rgbCss(rgb, boost = 1, alpha = 1) {
 }
 
 /**
- * 合成 1080×1440 星河圣诞树分享海报（上方展示圣诞树与分享者署名，下方展示微信扫码二维码）。
+ * 合成 1080×1440 星河跨年树分享海报（上方展示跨年树与分享者署名，下方展示微信扫码二维码）。
  */
 export async function renderTreeSharePoster({
   treeCanvas,
-  greeting = 'Merry Christmas',
+  greeting = 'Happy New Year 2027',
   blessing = { to: '', lines: [] },
   sharerName = '',
-  themeId = 'classicEmerald',
+  themeId = 'newYearGold',
   photoCount = 0,
   shareUrl,
 }) {
@@ -36,11 +36,11 @@ export async function renderTreeSharePoster({
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2000))]).catch(() => {});
   }
 
-  const theme = THEMES[themeId] || THEMES.classicEmerald;
+  const theme = THEMES[themeId] || THEMES.newYearGold;
   const accent = theme.accent || '#f9dda0';
   const textColor = theme.textColor || '#f7e4f0';
   const cleanSharer = String(sharerName || '').trim();
-  const cleanGreeting = String(greeting || '').trim() || 'Merry Christmas';
+  const cleanGreeting = String(greeting || '').trim() || 'Happy New Year 2027';
 
   const W = 1080;
   const H = 1440;
@@ -88,7 +88,7 @@ export async function renderTreeSharePoster({
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  // 2. 上方圣诞树展示主卡片
+  // 2. 上方跨年树展示主卡片
   const cardX = 68;
   const cardY = 68;
   const cardW = W - 136;
@@ -176,7 +176,7 @@ export async function renderTreeSharePoster({
   ctx.fillStyle = '#fff6ee';
   ctx.font = '600 32px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    cleanSharer ? `查收「${cleanSharer}」的圣诞树` : '点亮专属星河圣诞树',
+    cleanSharer ? `查收「${cleanSharer}」的跨年树` : '点亮专属星河跨年树',
     396,
     1218,
     W - 456
@@ -185,7 +185,7 @@ export async function renderTreeSharePoster({
   ctx.fillStyle = 'rgba(246, 232, 218, 0.78)';
   ctx.font = '24px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    photoCount > 0 ? '旋转赏树 · 星云看照片 · 读冬日祝福' : '旋转赏树 · 赏星河粒子 · 读冬日祝福',
+    photoCount > 0 ? '旋转赏树 · 星云看照片 · 读新年祝福' : '旋转赏树 · 赏星河粒子 · 读新年祝福',
     396,
     1276,
     W - 456

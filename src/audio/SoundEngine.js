@@ -1,4 +1,4 @@
-import { CHRISTMAS_TRACKS } from '../config/tracks.js';
+import { NEW_YEAR_TRACKS } from '../config/tracks.js';
 
 const FIREWORK_SAMPLE_BASE = './audio/fireworks/';
 const FIREWORK_SAMPLE_FILES = {
@@ -68,7 +68,7 @@ export class SoundEngine {
   }
 
   get currentTrack() {
-    return CHRISTMAS_TRACKS[this.currentTrackIdx] || CHRISTMAS_TRACKS[0];
+    return NEW_YEAR_TRACKS[this.currentTrackIdx] || NEW_YEAR_TRACKS[0];
   }
 
   setOnChange(cb) {
@@ -545,7 +545,7 @@ export class SoundEngine {
   }
 
   async nextTrack() {
-    this.currentTrackIdx = (this.currentTrackIdx + 1) % CHRISTMAS_TRACKS.length;
+    this.currentTrackIdx = (this.currentTrackIdx + 1) % NEW_YEAR_TRACKS.length;
     this.noteStep = 0;
     this.enabled = true;
     this.readyToPlay = true;

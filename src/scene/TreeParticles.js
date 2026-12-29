@@ -926,7 +926,7 @@ export class TreeParticles {
     add(0, 0.35, 0, 0, 0.55, 0.0, 1.45, 6);
     add(0, 0.39, 0, 0, 1.05, 0.2, 0.52, 6);
 
-    // 4. 圣诞树主螺旋丝带粒子 (kind 1)
+    // 4. 跨年树主螺旋丝带粒子 (kind 1)
     for (let i = 0; i < n(50000); i++) {
       const t = sampleArcT(rng);
       const [r0, a0, y0] = helixPoint(t);

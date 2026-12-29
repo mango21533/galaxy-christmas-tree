@@ -100,7 +100,7 @@ export class Experience {
       Math.min(window.innerWidth, window.innerHeight) < 650;
 
     this.quality = 'medium';
-    this.themeId = 'classicEmerald';
+    this.themeId = 'newYearGold';
     this.targetTheme = THEMES[this.themeId];
 
     this.lerpState = {
@@ -750,7 +750,7 @@ export class Experience {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Christmas-Tree-${this.themeId}.png`;
+      a.download = `NewYear-Tree-${this.themeId}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();

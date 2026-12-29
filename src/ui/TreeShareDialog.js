@@ -137,7 +137,7 @@ export class TreeShareDialog {
   }
 
   selectPhotos() {
-    this.open('分享圣诞树');
+    this.open('分享跨年树');
     const tree = this.getTree();
     const note = element('p', '当前主题、祝福语和选中的照片（可选）将一起生成分享海报。拿到链接或二维码的人都能查看。', 'photo-modal-tip');
     const sharerField = element('label', '', 'blessing-field');
@@ -202,9 +202,9 @@ export class TreeShareDialog {
     const update = () => {
       const count = choices.filter((choice) => choice.checked).length;
       if (!tree.photos.length) {
-        this.status.textContent = '当前未上传照片 · 可直接分享圣诞树与冬日祝福';
+        this.status.textContent = '当前未上传照片 · 可直接分享跨年树与新年祝福';
       } else if (!count) {
-        this.status.textContent = '已选 0 张照片 · 将仅分享圣诞树与冬日祝福';
+        this.status.textContent = '已选 0 张照片 · 将仅分享跨年树与新年祝福';
       } else {
         this.status.textContent = '已选 ' + count + ' 张 · 每份最多 ' + MAX_SHARE_PHOTOS + ' 张';
       }
@@ -223,9 +223,9 @@ export class TreeShareDialog {
   }
 
   async showLink(shareId, meta = {}) {
-    this.open('圣诞树分享海报');
+    this.open('跨年树分享海报');
     const url = treeShareUrl(shareId);
-    const note = element('p', '保存海报后发送到微信，好友扫码即可观赏圣诞树与照片。', 'photo-modal-tip');
+    const note = element('p', '保存海报后发送到微信，好友扫码即可观赏跨年树与照片。', 'photo-modal-tip');
     const field = element('input', '', 'blessing-input tree-share-link');
     field.readOnly = true;
     field.value = url;
@@ -261,11 +261,11 @@ export class TreeShareDialog {
       const mobile = isMobileDevice();
       const mimeType = mobile ? 'image/jpeg' : 'image/png';
       const quality = mobile ? 0.95 : undefined;
-      const filename = mobile ? '星河圣诞树分享海报.jpg' : '星河圣诞树分享海报.png';
+      const filename = mobile ? '星河跨年树分享海报.jpg' : '星河跨年树分享海报.png';
 
       const image = element('img', '', 'tree-share-poster');
       image.src = canvas.toDataURL(mimeType, quality);
-      image.alt = '星河圣诞树分享海报';
+      image.alt = '星河跨年树分享海报';
 
       const posterBlob = await canvasToBlob(canvas, mimeType, quality);
       const posterFile =

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CHRISTMAS_TRACKS } from '../src/config/tracks.js';
+import { NEW_YEAR_TRACKS } from '../src/config/tracks.js';
 import { SoundEngine } from '../src/audio/SoundEngine.js';
 import { PhotoFireworks, sampleFireworkImage } from '../src/scene/PhotoFireworks.js';
 import { BlessingFinale } from '../src/ui/BlessingFinale.js';
@@ -109,21 +109,21 @@ function createFakeAudioContextClass(log) {
   };
 }
 
-test('CHRISTMAS_TRACKS defines the 3 switchable tracks with exact tempos, sleighBell flags, and aligned bars', () => {
-  assert.equal(CHRISTMAS_TRACKS.length, 3);
+test('NEW_YEAR_TRACKS defines the 3 switchable tracks with exact tempos, sleighBell flags, and aligned bars', () => {
+  assert.equal(NEW_YEAR_TRACKS.length, 3);
   assert.deepEqual(
-    CHRISTMAS_TRACKS.map((t) => [t.tempoMs, t.sleighBell]),
+    NEW_YEAR_TRACKS.map((t) => [t.tempoMs, t.sleighBell]),
     [
       [250, true],
       [360, false],
       [265, true],
     ]
   );
-  assert.match(CHRISTMAS_TRACKS[0].name, /Jingle Bells Pop/);
-  assert.match(CHRISTMAS_TRACKS[1].name, /Silent Night Starlight/);
-  assert.match(CHRISTMAS_TRACKS[2].name, /We Wish You Swing/);
+  assert.match(NEW_YEAR_TRACKS[0].name, /友谊地久天长/);
+  assert.match(NEW_YEAR_TRACKS[1].name, /新年快乐/);
+  assert.match(NEW_YEAR_TRACKS[2].name, /跨年烟火/);
 
-  for (const track of CHRISTMAS_TRACKS) {
+  for (const track of NEW_YEAR_TRACKS) {
     assert.equal(track.melody.length % 8, 0);
     const bars = track.melody.length / 8;
     assert.equal(track.chords.length, bars);
@@ -167,7 +167,7 @@ test('SoundEngine schedules bell melody, warm pad + bass every 8 steps, 5800Hz s
   assert.equal(log.buffersStarted, 2);
   assert.equal(log.oscillators.length, 9);
 
-  // Switch to Silent Night Starlight (360ms, sleighBell: false)
+  // Switch to 新年快乐 2027 (360ms, sleighBell: false)
   const track2 = await engine.nextTrack();
   assert.equal(track2.tempoMs, 360);
   assert.equal(track2.sleighBell, false);
@@ -175,7 +175,7 @@ test('SoundEngine schedules bell melody, warm pad + bass every 8 steps, 5800Hz s
   t.mock.timers.tick(720); // steps 1 & 2
   assert.equal(log.buffersStarted, bufBeforeTrack2Step2);
 
-  // Switch to We Wish You Swing (265ms, sleighBell: true)
+  // Switch to 跨年烟火庆典 (265ms, sleighBell: true)
   const track3 = await engine.nextTrack();
   assert.equal(track3.tempoMs, 265);
   assert.equal(track3.sleighBell, true);

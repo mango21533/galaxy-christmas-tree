@@ -25,8 +25,8 @@ function showFatalError(msg) {
   const makeTree = document.createElement('a');
   makeTree.href = treeShareUrl();
   makeTree.className = 'tool-btn';
-  makeTree.textContent = '制作我的圣诞树';
-  errorTitle.textContent = sharedTree?.greeting || '无法打开圣诞树分享';
+  makeTree.textContent = '制作我的跨年树';
+  errorTitle.textContent = sharedTree?.greeting || '无法打开跨年树分享';
   fallback.replaceChildren();
   if (sharedTree) {
     const blessing = document.createElement('p');
@@ -67,7 +67,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => sound.setPageHidden(document.hidden));
 
   if (sharedId !== null) {
-    errorTitle.textContent = '正在打开圣诞树分享';
+    errorTitle.textContent = '正在打开跨年树分享';
     errorText.textContent = '正在读取照片和祝福…';
     errorOverlay.classList.remove('hidden');
     sharedTree = await readTreeShare(sharedId);

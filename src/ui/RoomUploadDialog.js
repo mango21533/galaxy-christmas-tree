@@ -8,7 +8,7 @@ const POLL_MS = 4000;
 /**
  * 车机端「扫码上传」房间：
  * - 生成并显示一个二维码，手机微信扫码后打开上传页把照片写进这个房间；
- * - 车机端定时轮询房间，发现照片变化就自动加载到圣诞树上。
+ * - 车机端定时轮询房间，发现照片变化就自动加载到跨年树上。
  */
 export class RoomUploadDialog {
   constructor({ experience, onPhotosChanged, onStatus } = {}) {
@@ -117,7 +117,7 @@ export class RoomUploadDialog {
       }
       this.lastSignature = signature;
       this._syncPhotos(photos);
-      this._setStatus(`已同步 ${photos.length} 张照片到圣诞树。`);
+      this._setStatus(`已同步 ${photos.length} 张照片到跨年树。`);
     } catch (err) {
       const msg = String(err?.message || '');
       if (/尚未分享|已失效|404/.test(msg)) {

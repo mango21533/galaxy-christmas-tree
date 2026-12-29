@@ -104,9 +104,9 @@ function init() {
     try {
       await createTreeShare(
         {
-          greeting: 'Merry Christmas',
+          greeting: 'Happy New Year 2027',
           blessing: { to: '', lines: [] },
-          themeId: 'pinkGold',
+          themeId: 'newYearGold',
           photos: selected,
         },
         {
