@@ -74,6 +74,25 @@ test('URL option parsing supports force and demo', () => {
   assert.deepEqual(parseCountdownOption('?countdown=demo'), { demo: true, force: false });
 });
 
+test('demo hides after midnight celebration just like the real show', () => {
+  const start = Date.now();
+  const mid = getCountdownState(new Date(), { demo: true, demoStartMs: start - 6_000 });
+  assert.equal(mid.phase, 'countdown');
+  assert.equal(mid.urgent, true);
+
+  const afterMidnight = getCountdownState(new Date(), {
+    demo: true, demoStartMs: start - 16_000,
+  });
+  assert.equal(afterMidnight.phase, 'celebrate');
+  assert.equal(afterMidnight.visible, true);
+
+  const afterCelebrate = getCountdownState(new Date(), {
+    demo: true, demoStartMs: start - 28_000,
+  });
+  assert.equal(afterCelebrate.phase, 'hidden');
+  assert.equal(afterCelebrate.visible, false);
+});
+
 test('controller renders digits, celebrates once at midnight, and can be dismissed', () => {
   const prevRaf = globalThis.requestAnimationFrame;
   globalThis.requestAnimationFrame = (cb) => cb();

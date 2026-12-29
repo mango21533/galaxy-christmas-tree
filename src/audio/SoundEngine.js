@@ -544,12 +544,25 @@ export class SoundEngine {
     return this.isPlaying;
   }
 
-  async nextTrack() {
-    this.currentTrackIdx = (this.currentTrackIdx + 1) % NEW_YEAR_TRACKS.length;
+  selectTrack(trackOrIndex, { autoStart = true } = {}) {
+    const idx = typeof trackOrIndex === 'string'
+      ? NEW_YEAR_TRACKS.findIndex((track) => track.id === trackOrIndex)
+      : trackOrIndex;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= NEW_YEAR_TRACKS.length) return this.currentTrack;
+    this.currentTrackIdx = idx;
     this.noteStep = 0;
     this.enabled = true;
     this.readyToPlay = true;
     this.stopMusicPlayback();
+    if (autoStart && this.ctx?.state === 'running' && !this.suspendedByPage) {
+      this.startMusicPlayback();
+    }
+    this._emitChange();
+    return this.currentTrack;
+  }
+
+  async nextTrack() {
+    this.selectTrack((this.currentTrackIdx + 1) % NEW_YEAR_TRACKS.length, { autoStart: false });
     await this.unlock({ fromGesture: true });
     if (this.enabled && this.ctx?.state === 'running' && !this.musicTimer) {
       this.startMusicPlayback();

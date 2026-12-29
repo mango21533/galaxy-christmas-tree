@@ -7,9 +7,11 @@ const TURNS = 4.85;
 const BASE_R = 3.72;
 const DIGIT_SAMPLES = 512;
 const DIGIT_PATHS = [
-  'M -30 -42 C -13 -62 31 -57 28 -31 C 27 -15 12 -7 -7 -5 C 15 -8 37 1 35 24 C 32 53 -9 60 -33 41',
-  'M -34 -32 C -26 -58 27 -62 33 -33 C 39 -10 -3 9 -31 48 Q -2 43 34 48',
-  'M -21 -25 Q -4 -34 8 -52 Q 3 -3 4 47',
+  'M -30 -42 C -13 -62 31 -57 28 -31 C 27 -15 12 -7 -7 -5 C 15 -8 37 1 35 24 C 32 53 -9 60 -33 41', // 3
+  'M -34 -32 C -26 -58 27 -62 33 -33 C 39 -10 -3 9 -31 48 Q -2 43 34 48', // 2
+  'M -21 -25 Q -4 -34 8 -52 Q 3 -3 4 47', // 1
+  'M 0 -58 C 26 -58 34 -34 34 0 C 34 34 26 58 0 58 C -26 58 -34 34 -34 0 C -34 -34 -26 -58 0 -58 Z', // 0
+  'M -32 -56 L 34 -56 L -6 54', // 7
 ];
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -122,6 +124,7 @@ uniform float u_scatter;
 uniform float u_scatterTwist;
 uniform float u_countdown;
 uniform float u_countdownRestore;
+uniform float u_yearReveal;
 uniform bool u_treeVisible;
 uniform highp sampler2D u_digits;
 uniform float u_intro;
@@ -265,11 +268,12 @@ void main() {
     pTree = mix(pTree, digitPos, digitAmount);
   }
 
-  // 3. 树 <-> 星云 平滑变形（u_scatter <= 0.001 时直接走快速路径跳过星云运算）
+  // 3. 树 <-> 星云 平滑变形（聚合 2027 时逐步收拢散开度）
   vec3 p = pTree;
   float morph = 0.0;
-  if (u_scatter > 0.001) {
-    morph = smoothstep(0.0, 1.0, u_scatter);
+  float scatterNow = u_scatter * (1.0 - u_yearReveal);
+  if (scatterNow > 0.001) {
+    morph = smoothstep(0.0, 1.0, scatterNow);
     if (kind != 4 && kind != 5 && kind != 12) {
       // 星云散开态只保留 75% 粒子，兼顾通透美感与高帧率
       float scatterHash = fract(aPhase * 13.719 + float(kind) * 0.173);
@@ -301,8 +305,30 @@ void main() {
     }
   }
 
+  // 3b. 烟花秀后：散开星云聚合成「2027」，停留后自然流向树体
+  float yearSparkle = 0.0;
+  if (u_yearReveal > 0.001 && treeBody) {
+    int slot = int(fract(aPhase * 53.17 + aSpeed * 7.31) * 4.0);
+    int yearRows[4] = int[4](1, 3, 1, 4); // 2 0 2 7
+    int row = yearRows[slot];
+    int sampleId = int(fract(aPhase * 19.431 + aSpeed * 0.391 + float(slot) * 0.137) * ${DIGIT_SAMPLES}.0);
+    vec2 stroke = texelFetch(u_digits, ivec2(sampleId, row), 0).rg;
+    float digitAspect = projectionMatrix[1][1] / projectionMatrix[0][0];
+    float digitScale = clamp(digitAspect * 3.6, 1.75, 4.65);
+    float spreadRadius = 0.045 * sqrt(fract(aPhase * 77.75 + aSpeed * 56.33));
+    vec2 spread = vec2(cos(aPhase * 12.4), sin(aPhase * 12.4)) * spreadRadius;
+    vec2 xy = (stroke + spread + vec2((float(slot) - 1.5) * 0.96, 0.0)) * digitScale;
+    float jitter = fract(aPhase * 37.127 + aSpeed * 5.391);
+    vec3 yearTarget = vec3(xy, (jitter - 0.5) * 0.55);
+    yearTarget += vec3(cos(aPhase), sin(aPhase * 2.7), sin(aPhase * 1.8)) * sin(u_yearReveal * 3.14159265) * 0.62;
+    vec3 yearPos = vec3(0.0, 5.15, 0.0) + transpose(mat3(modelViewMatrix)) * yearTarget;
+    p = mix(p, yearPos, u_yearReveal);
+    digitAmount = max(digitAmount, u_yearReveal);
+    yearSparkle = u_yearReveal * (0.30 + 0.70 * pow(jitter, 6.0));
+  }
+
   // 4. 点击 / 捏合触发的 3D 星光脉冲波纹
-  v_rippleBoost = introLead;
+  v_rippleBoost = introLead + yearSparkle;
   if (u_pulseStrength > 0.001 && kind != 4 && kind != 5 && kind != 12) {
     vec3 diff = p - u_pulseOrigin;
     float dist = length(diff);
@@ -389,20 +415,23 @@ void main() {
   if (digitLight > 0.0) {
     float glint = pow(sparkle, 8.0);
     vec3 gold = vec3(1.0, 0.81, 0.49);
-    col = mix(col, gold * (0.18 + 3.0 * glint), digitLight);
-    float digitSize = mix(2.25, 6.7, glint) * clamp(u_pixelScale / 850.0, 0.92, 1.40);
+    float baseGlow = mix(0.18, 1.20, u_yearReveal);
+    float glintBoost = mix(3.0, 2.40, u_yearReveal);
+    col = mix(col, gold * (baseGlow + glintBoost * glint), digitLight);
+    float digitSize = mix(mix(2.25, 3.6, u_yearReveal), 7.0, glint) * clamp(u_pixelScale / 850.0, 0.92, 1.40);
     gl_PointSize = mix(gl_PointSize, digitSize, digitLight);
     v_rippleBoost *= 1.0 - digitLight;
   }
   v_color = col;
   v_phase = aPhase;
   v_speed = aSpeed;
-  v_kind = digitLight > 0.5 ? 1 : kind;
+  v_kind = digitLight > 0.5 ? (u_yearReveal > 0.5 ? 11 : 1) : kind;
 }
 `;
 
 const FRAGMENT_SHADER = /* glsl */ `
 uniform float u_time;
+uniform float u_yearReveal;
 uniform float u_densityNormalizer;
 uniform vec3 u_starCore;
 
@@ -721,6 +750,7 @@ export class TreeParticles {
       u_scatterTwist: { value: 1.35 },
       u_countdown: { value: -1 },
       u_countdownRestore: { value: 0 },
+      u_yearReveal: { value: 0 },
       u_treeVisible: { value: true },
       u_digits: { value: null },
       u_intro: { value: 0 },
@@ -1129,20 +1159,21 @@ export class TreeParticles {
     this.starDepthPoints.visible = visible;
   }
 
-  update(dt, elapsed, pixelScale, scatterFactor, introProgress = 1, countdown = -1, countdownRestore = 0) {
+  update(dt, elapsed, pixelScale, scatterFactor, introProgress = 1, countdown = -1, countdownRestore = 0, yearReveal = 0) {
     this.uniforms.u_time.value = elapsed;
     this.uniforms.u_pixelScale.value = pixelScale;
     this.uniforms.u_scatter.value = scatterFactor;
     this.uniforms.u_intro.value = introProgress;
     this.uniforms.u_countdown.value = countdown;
     this.uniforms.u_countdownRestore.value = countdownRestore;
+    this.uniforms.u_yearReveal.value = yearReveal;
 
     this.starUniforms.u_time.value = elapsed;
     this.starUniforms.u_pixelScale.value = pixelScale;
     this.starUniforms.u_scatter.value = scatterFactor;
     this.starUniforms.u_intro.value = introProgress;
-    this.starUniforms.u_countdownVisibility.value = 1 - smooth(countdown / 0.58) *
-      (1 - smooth(scatterFactor)) * (1 - countdownRestore);
+    this.starUniforms.u_countdownVisibility.value = (1 - smooth(countdown / 0.58) *
+      (1 - smooth(scatterFactor)) * (1 - countdownRestore)) * (1 - yearReveal);
 
     this.bigSnowUniforms.u_time.value = elapsed;
     this.bigSnowUniforms.u_pixelScale.value = pixelScale;

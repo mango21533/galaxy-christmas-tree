@@ -550,3 +550,22 @@ test('iOS unlock configures playback audioSession, resumes interrupted state, an
   assert.match(htmlPlays[0].src, /^data:audio\/wav;base64,/);
   assert.equal(engineB.isPlaying, true);
 });
+
+test('selectTrack by id switches to the midnight celebration track without a gesture', async (t) => {
+  const log = { instances: [], oscillators: [], filters: [], buffersStarted: 0, resumes: 0, suspends: 0 };
+  globalThis.AudioContext = createFakeAudioContextClass(log);
+  t.after(() => {
+    delete globalThis.AudioContext;
+  });
+
+  const engine = new SoundEngine();
+  t.after(() => engine.dispose());
+  assert.equal(engine.currentTrack.id, 'auldLangSyne');
+
+  const track = engine.selectTrack('countdownFireworks');
+  assert.equal(track.id, 'countdownFireworks');
+  assert.equal(track.sleighBell, true);
+  assert.equal(engine.currentTrackIdx, 2);
+  assert.equal(engine.noteStep, 0);
+  assert.equal(engine.selectTrack('unknownTrack').id, 'countdownFireworks');
+});

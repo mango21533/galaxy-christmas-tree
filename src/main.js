@@ -7,7 +7,7 @@ import { SoundEngine } from './audio/SoundEngine.js';
 import { PhotoStore } from './storage/PhotoStore.js';
 import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
 import { RoomUploadDialog } from './ui/RoomUploadDialog.js';
-import { NewYearCountdown } from './ui/NewYearCountdown.js';
+import { NewYearCountdown, getCountdownState, parseCountdownOption } from './ui/NewYearCountdown.js';
 
 const canvas = document.getElementById('scene');
 const errorOverlay = document.getElementById('webgl-error');
@@ -176,13 +176,26 @@ async function start() {
     btnRoomUpload.addEventListener('click', () => roomDialog.open());
   }
 
+  // 跨年倒计时阶段自动处于星云散开态，用户仍可手动切换
+  const option = parseCountdownOption(location.search);
+  const initialCountdown = getCountdownState(new Date(), {
+    force: option.force,
+    demo: option.demo,
+    demoStartMs: option.demo ? Date.now() : null,
+  });
+  if (initialCountdown.visible && initialCountdown.phase === 'countdown') {
+    experience.setMode('SCATTER');
+    controls.syncModeUI();
+  }
+
   const countdown = new NewYearCountdown({
     search: location.search,
     onMidnight: () => {
+      sound.selectTrack('countdownFireworks');
       const tryLaunch = () => {
         if (experience.photoFireworks.playing) return true;
         if (!experience.introCompleted) return false;
-        controls.playFireworksWithoutPhotos();
+        controls.playFireworksWithoutPhotos(() => experience.startYearFinale());
         return true;
       };
       if (!tryLaunch()) {

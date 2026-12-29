@@ -9,7 +9,23 @@ import { PhotoFireworks } from './PhotoFireworks.js';
 import { canvasPoint, isLandscapeRotated } from '../ui/MobileLandscape.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = (x) => {
+  const t = clamp(x, 0, 1);
+  return t * t * (3 - 2 * t);
+};
 const FIREWORK_COUNTDOWN_END = 3.46;
+const YEAR_GATHER_SEC = 2.0;
+const YEAR_HOLD_SEC = 6.0;
+const YEAR_RETURN_SEC = 2.5;
+const YEAR_TOTAL_SEC = YEAR_GATHER_SEC + YEAR_HOLD_SEC + YEAR_RETURN_SEC;
+
+export function getYearFinaleReveal(elapsed) {
+  if (elapsed === null || elapsed === undefined) return 0;
+  if (elapsed < YEAR_GATHER_SEC) return ease(elapsed / YEAR_GATHER_SEC);
+  if (elapsed < YEAR_GATHER_SEC + YEAR_HOLD_SEC) return 1;
+  if (elapsed < YEAR_TOTAL_SEC) return 1 - ease((elapsed - YEAR_GATHER_SEC - YEAR_HOLD_SEC) / YEAR_RETURN_SEC);
+  return 0;
+}
 
 const QUAD_VS = /* glsl */ `
 varying vec2 vUv;
@@ -129,6 +145,7 @@ export class Experience {
     this.scatterFactor = 0;
     this.countdownElapsed = null;
     this.fireworkCountdown = false;
+    this.yearFinaleElapsed = null;
     this.autoRotate = true;
 
     this.introDuration = 3.6;
@@ -359,6 +376,7 @@ export class Experience {
   setMode(mode) {
     this.photoFireworks.stop();
     this.cancelCountdown();
+    this.yearFinaleElapsed = null;
     if (mode !== 'FOCUS') {
       this.focusedPhotoId = null;
       this.hoveredPhotoId = null;
@@ -397,6 +415,13 @@ export class Experience {
     this.fireworkCountdown = false;
   }
 
+  // 烟花秀结束后：散开星云先聚合成「2027」，停留片刻再聚合成星河跨年树
+  startYearFinale() {
+    if (this.mode !== 'TREE') this.setMode('TREE');
+    this.treeParticles.prepareCountdown();
+    this.yearFinaleElapsed = 0;
+  }
+
   _advanceCountdown(dt, treeReady) {
     if (!this.fireworkCountdown) return;
     if (this.countdownElapsed === null) {
@@ -409,14 +434,26 @@ export class Experience {
   }
 
   _updateTree(dt, pixelScale) {
+    let yearReveal = 0;
+    if (this.yearFinaleElapsed !== null) {
+      this.yearFinaleElapsed += dt;
+      yearReveal = getYearFinaleReveal(this.yearFinaleElapsed);
+      if (this.yearFinaleElapsed >= YEAR_TOTAL_SEC) this.yearFinaleElapsed = null;
+    }
     const phase = this.countdownElapsed ?? -1;
     const restore = this.fireworkCountdown ? THREE.MathUtils.smoothstep(phase, 3, FIREWORK_COUNTDOWN_END) : 0;
     let countdown = Math.min(3, phase);
     if (countdown >= 0 && this.countdownReducedMotion) {
       countdown = Math.min(3, Math.floor(countdown) + 0.75);
     }
-    const ornamentScatter = Math.max(this.scatterFactor, clamp(countdown / 0.65, 0, 1) * (1 - restore));
-    this.treeParticles.update(dt, this.elapsed, pixelScale, this.scatterFactor, this.introProgress, countdown, restore);
+    const ornamentScatter = Math.max(
+      this.scatterFactor,
+      yearReveal,
+      clamp(countdown / 0.65, 0, 1) * (1 - restore)
+    );
+    this.treeParticles.update(
+      dt, this.elapsed, pixelScale, this.scatterFactor, this.introProgress, countdown, restore, yearReveal
+    );
     this.ribbonMesh.update(this.elapsed, ornamentScatter, this.lerpState.ribbonColor, this.introProgress);
   }
 

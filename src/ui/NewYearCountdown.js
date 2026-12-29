@@ -25,6 +25,9 @@ export function getCountdownState(now, options = {}) {
     const elapsed = demoStartMs === null ? 0 : Math.max(0, Date.now() - demoStartMs);
     const virtualMs = midnight.getTime() - COUNTDOWN_DEMO_MS + elapsed;
     if (virtualMs >= midnight.getTime()) {
+      if (elapsed >= COUNTDOWN_DEMO_MS + celebrateMs) {
+        return { visible: false, phase: 'hidden', remainingMs: 0, urgent: false, parts: null, force: true };
+      }
       return {
         visible: true,
         phase: 'celebrate',
@@ -144,7 +147,11 @@ export class NewYearCountdown {
       demoStartMs: this.demoStartMs,
     });
     this._setVisible(state.visible);
-    if (!state.visible) return;
+    if (!state.visible) {
+      this.lastRendered = '';
+      this.element.classList.remove('is-fullscreen', 'is-celebrate', 'is-urgent');
+      return;
+    }
 
     if (state.phase === 'celebrate') {
       const key = 'celebrate';
