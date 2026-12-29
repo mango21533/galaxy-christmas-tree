@@ -504,6 +504,80 @@ export class SoundEngine {
     this.playBellNote(scale[this.sparkIndex++ % scale.length], 0.28, 0.08, 0, this.sfxGain);
   }
 
+  // 最后 10 秒每秒一拍的报数提示音：C5 → E6 逐级上行，越接近零点越明亮。
+  // 走 sfxGain（与背景音乐独立），背景音乐播放时依然清晰可闻。
+  playCountdownBeep(seconds) {
+    if (!this.enabled || this.suspendedByPage || !this.ctx || this.ctx.state !== 'running') return false;
+    const n = Math.round(Number(seconds));
+    if (!Number.isFinite(n) || n < 1 || n > 10) return false;
+
+    const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+    const freq = scale[10 - n];
+    const finalThree = n <= 3;
+    const volume = finalThree ? 0.26 : 0.19;
+
+    this.playBellNote(freq, finalThree ? 0.52 : 0.34, volume, 0, this.sfxGain);
+    this.playBellNote(freq * 2, finalThree ? 0.34 : 0.20, volume * 0.38, 0, this.sfxGain);
+    if (finalThree) {
+      this.playBellNote(freq * 0.5, 0.60, volume * 0.42, 0, this.sfxGain);
+    }
+
+    // 短促的机械“嗒”作为节拍锚点，让每秒数字切换更有仪式感
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(finalThree ? 2400 : 1950, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.045);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(finalThree ? 0.13 : 0.085, now);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    osc.connect(env);
+    env.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.06);
+    return true;
+  }
+
+  // 最后 60 秒到 11 秒的轻柔秒针提示，不打扰背景音乐
+  playCountdownTick(seconds) {
+    if (!this.enabled || this.suspendedByPage || !this.ctx || this.ctx.state !== 'running') return false;
+    const n = Math.round(Number(seconds));
+    if (!Number.isFinite(n) || n < 11 || n > 60) return false;
+    const isMinute = n % 10 === 0;
+    this.playBellNote(isMinute ? 1318.51 : 987.77, isMinute ? 0.26 : 0.13, isMinute ? 0.10 : 0.052, 0, this.sfxGain);
+    return true;
+  }
+
+  // 零点跨入 2027：新年钟声 + 金色上行琶音 + 亮钹，与烟花齐鸣
+  playMidnightChime() {
+    if (!this.enabled || this.suspendedByPage || !this.ctx || this.ctx.state !== 'running') return false;
+    this.playBellNote(261.63, 2.6, 0.22, 0, this.sfxGain);
+    this.playBellNote(523.25, 2.2, 0.20, 0, this.sfxGain);
+    this.playBellNote(783.99, 1.8, 0.16, 0.02, this.sfxGain);
+    [783.99, 1046.5, 1318.51, 1567.98, 2093].forEach((f, idx) => {
+      this.playBellNote(f, 0.85, 0.15, 0.06 + idx * 0.075, this.sfxGain);
+    });
+    if (this.noiseBuffer) {
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(4200, now);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.09, now);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      src.connect(hp);
+      hp.connect(env);
+      env.connect(this.sfxGain);
+      src.start(now);
+      src.stop(now + 0.58);
+    }
+    return true;
+  }
+
   markSceneReady() {
     if (this.readyToPlay) return;
     this.readyToPlay = true;

@@ -188,3 +188,42 @@ test('fullscreen only engages in the final ten seconds and stays transparent at 
     globalThis.requestAnimationFrame = prevRaf;
   }
 });
+
+test('onTick fires once per displayed second and marks the final ten seconds', () => {
+  const prevRaf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => cb();
+  try {
+    const element = mockElement();
+    const digits = mockElement();
+    const label = mockElement();
+    const sub = mockElement();
+    let now = local(2026, 12, 31, 23, 59, 12);
+    const ticks = [];
+    const countdown = new NewYearCountdown({
+      element,
+      digitsElement: digits,
+      labelElement: label,
+      subElement: sub,
+      now: () => now,
+      onTick: (info) => ticks.push(info),
+    });
+
+    countdown.tick();
+    countdown.tick(); // 同一秒不重复触发
+    assert.equal(ticks.length, 1);
+    assert.equal(ticks[0].parts.seconds, 48);
+    assert.equal(ticks[0].urgent, false);
+
+    now = local(2026, 12, 31, 23, 59, 50);
+    countdown.tick();
+    assert.equal(ticks.length, 2);
+    assert.equal(ticks[1].parts.seconds, 10);
+    assert.equal(ticks[1].urgent, true);
+
+    now = local(2027, 1, 1, 0, 0, 0);
+    countdown.tick();
+    assert.equal(ticks.length, 2); // 零点由 onMidnight 单独处理
+  } finally {
+    globalThis.requestAnimationFrame = prevRaf;
+  }
+});

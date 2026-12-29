@@ -102,6 +102,7 @@ export class NewYearCountdown {
     subElement,
     search = '',
     onMidnight = null,
+    onTick = null,
     intervalMs = 200,
     now = () => new Date(),
   } = {}) {
@@ -110,6 +111,7 @@ export class NewYearCountdown {
     this.labelElement = labelElement || document.getElementById('countdown-label');
     this.subElement = subElement || document.getElementById('countdown-sub');
     this.onMidnight = onMidnight;
+    this.onTick = onTick;
     this.intervalMs = intervalMs;
     this.now = now;
     const option = parseCountdownOption(search);
@@ -180,6 +182,7 @@ export class NewYearCountdown {
     if (this.labelElement) this.labelElement.textContent = '距离 2027 还有';
     if (this.digitsElement) this.digitsElement.textContent = text;
     if (this.subElement) this.subElement.textContent = state.urgent ? '最后 10 秒 · 一起跨入 2027 ✦' : '星河跨年树 · 一起迎接新年';
+    this.onTick?.({ text, parts: state.parts, remainingMs: state.remainingMs, urgent: state.urgent });
   }
 
   _setVisible(visible) {

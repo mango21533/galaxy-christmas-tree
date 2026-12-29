@@ -190,7 +190,12 @@ async function start() {
 
   const countdown = new NewYearCountdown({
     search: location.search,
+    onTick: ({ parts, urgent }) => {
+      if (urgent) sound.playCountdownBeep(parts.seconds);
+      else sound.playCountdownTick(parts.seconds);
+    },
     onMidnight: () => {
+      sound.playMidnightChime();
       sound.selectTrack('countdownFireworks');
       const tryLaunch = () => {
         if (experience.photoFireworks.playing) return true;

@@ -569,3 +569,43 @@ test('selectTrack by id switches to the midnight celebration track without a ges
   assert.equal(engine.noteStep, 0);
   assert.equal(engine.selectTrack('unknownTrack').id, 'countdownFireworks');
 });
+
+test('countdown beeps escalate in pitch and midnight chime plays over background music', async (t) => {
+  const log = { instances: [], oscillators: [], filters: [], buffersStarted: 0, resumes: 0, suspends: 0 };
+  globalThis.AudioContext = createFakeAudioContextClass(log);
+  t.after(() => {
+    delete globalThis.AudioContext;
+  });
+
+  const engine = new SoundEngine();
+  t.after(() => engine.dispose());
+  assert.equal(await engine.unlock({ fromGesture: true }), true);
+  assert.equal(engine.isPlaying, true);
+
+  // 未解锁/非法秒数不发声
+  assert.equal(engine.playCountdownBeep(0), false);
+  assert.equal(engine.playCountdownBeep(11), false);
+  assert.equal(engine.playCountdownTick(5), false);
+
+  assert.equal(engine.playCountdownTick(60), true);
+  const beforeTick = log.oscillators.length;
+  assert.equal(engine.playCountdownTick(42), true);
+  assert.equal(log.oscillators.length - beforeTick, 2);
+
+  const beforeTen = log.oscillators.length;
+  assert.equal(engine.playCountdownBeep(10), true);
+  const tenFreqs = log.oscillators.slice(beforeTen).map((o) => o.freqLog[0][1]);
+  assert.equal(tenFreqs[0], 523.25);
+
+  const beforeOne = log.oscillators.length;
+  assert.equal(engine.playCountdownBeep(1), true);
+  const oneOsc = log.oscillators.slice(beforeOne);
+  assert.equal(oneOsc[0].freqLog[0][1], 1318.51);
+  assert.equal(oneOsc.length, 7); // 主音/八度/低八度各 2 个振荡器 + 节拍“嗒” 1 个
+
+  const beforeMidnight = log.oscillators.length;
+  assert.equal(engine.playMidnightChime(), true);
+  assert.ok(log.oscillators.length - beforeMidnight >= 8);
+  // 提示音走 sfxGain，背景音乐保持播放不被打断
+  assert.equal(engine.isPlaying, true);
+});
