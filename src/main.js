@@ -7,6 +7,7 @@ import { SoundEngine } from './audio/SoundEngine.js';
 import { PhotoStore } from './storage/PhotoStore.js';
 import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
 import { RoomUploadDialog } from './ui/RoomUploadDialog.js';
+import { NewYearCountdown } from './ui/NewYearCountdown.js';
 
 const canvas = document.getElementById('scene');
 const errorOverlay = document.getElementById('webgl-error');
@@ -174,6 +175,17 @@ async function start() {
     });
     btnRoomUpload.addEventListener('click', () => roomDialog.open());
   }
+
+  const countdown = new NewYearCountdown({
+    search: location.search,
+    onMidnight: () => {
+      if (experience.introCompleted && !experience.photoFireworks.playing) {
+        controls.playFireworksWithoutPhotos();
+      }
+    },
+  });
+  countdown.element?.addEventListener('click', () => countdown.dismiss());
+  countdown.start();
 
   syncPlayback();
   controls.updateStatus({
