@@ -64,10 +64,14 @@ void main() {
   color = pow(color, vec3(1.04));
 
   vec2 uv = (vUv - 0.5) * vec2(u_aspect, 1.0);
-  vec3 sky = u_skyBase + u_skyGlow * exp(-dot(uv, uv) * 1.3);
+  float glowBreath = 0.92 + 0.08 * sin(u_time * 0.55);
+  vec3 sky = (u_skyBase + u_skyGlow * exp(-dot(uv, uv) * 1.3)) * glowBreath;
+  // 远处城市跨年烟火余晖：极淡的暖色地平线光带
+  float horizon = exp(-pow((uv.y + 0.28) * 5.2, 2.0));
+  sky += u_skyGlow * horizon * 0.9 * glowBreath;
   vec2 floorCloud = uv - vec2(0.0, -0.34);
   float haze = exp(-((floorCloud.x * floorCloud.x) / 0.21 + (floorCloud.y * floorCloud.y) / 0.045));
-  sky += u_floorHaze * haze;
+  sky += u_floorHaze * haze * (0.94 + 0.06 * sin(u_time * 0.42 + 1.2));
 
   float vig = 1.0 - 0.24 * smoothstep(0.28, 1.32, length(uv));
   vec3 finalCol = (color + sky) * vig;

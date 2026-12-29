@@ -177,13 +177,22 @@ void main() {
 
   // 1. 树体模式动态（Y-up）
   if (kind == 5 || kind == 12) {
-    pTree.y = mod(position.y - u_time * aSpeed + 38.0, 29.0) - 4.0;
-    pTree.x += sin(u_time * 0.39 + aPhase) * 0.85;
-    pTree.z += cos(u_time * 0.28 + aPhase * 0.81) * 0.48;
+    // 跨年星屑：约 2/3 如烟火余烬缓缓升腾，其余如金箔轻轻旋落
+    float rising = step(0.66, fract(aPhase * 0.3183099 + 0.17));
+    float dir = mix(-1.0, 1.0, rising);
+    pTree.y = mod(position.y + u_time * aSpeed * dir * (rising > 0.5 ? 1.25 : 0.85) + 38.0, 29.0) - 4.0;
+    float swirl = u_time * (0.42 + aSpeed * 0.25) + aPhase;
+    pTree.x += sin(swirl) * (0.70 + rising * 0.35);
+    pTree.z += cos(swirl * 0.83 + aPhase * 0.4) * (0.44 + rising * 0.20);
   } else if (kind == 1 || kind == 2 || kind == 3 || kind == 7 || kind == 8 || kind == 10 || kind == 11) {
     float spin = u_time * ((pTree.y < 0.40) ? 0.014 : 0.065);
     pTree.xz = rot2(pTree.xz, spin);
     float taper = clamp((9.50 - pTree.y) / 2.5, 0.0, 1.0);
+    float heightNorm = clamp((pTree.y - 0.88) / 8.62, 0.0, 1.0);
+    // 呼吸起伏与树梢微风摇曳，让星河树更有生命感
+    pTree.xz *= 1.0 + 0.014 * sin(u_time * 0.92) * (0.35 + 0.65 * heightNorm);
+    pTree.x += 0.055 * heightNorm * heightNorm * sin(u_time * 0.78 + pTree.y * 0.34);
+    pTree.z += 0.042 * heightNorm * heightNorm * cos(u_time * 0.64 + pTree.y * 0.29);
     pTree.xz += 0.012 * taper * vec2(sin(u_time * 1.2 + aPhase), cos(u_time * 1.1 + aPhase));
   } else if (kind == 0 || kind == 13 || kind == 14) {
     pTree.xz = rot2(pTree.xz, u_time * 0.014);
@@ -306,8 +315,8 @@ void main() {
     v_rippleBoost += wave * 1.55;
   }
 
-  // 4b. 丝带粒子同步流光脉冲
-  if ((kind == 1 || kind == 2) && u_intro > 0.85 && morph < 0.85) {
+  // 4b. 丝带流光脉冲 + 沿螺旋环绕的跨年灯串呼吸波
+  if ((kind == 1 || kind == 2 || kind == 3 || kind == 8 || kind == 11) && u_intro > 0.85 && morph < 0.85) {
     float hNorm = clamp((pTree.y - 0.55) / 9.2, 0.0, 1.0);
     float c1 = fract(u_time * 0.155);
     float c2 = fract(u_time * 0.155 + 0.5);
@@ -318,7 +327,13 @@ void main() {
     float w1 = exp(-pow(d1 * (d1 > 0.0 ? 28.0 : 10.5), 2.0));
     float w2 = exp(-pow(d2 * (d2 > 0.0 ? 28.0 : 10.5), 2.0)) * 0.65;
     float cometBoost = (w1 + w2) * smoothstep(0.85, 1.0, u_intro) * (1.0 - smoothstep(0.15, 0.85, morph));
-    v_rippleBoost += cometBoost * (kind == 2 ? 0.92 : 0.52);
+    float ribbonWeight = (kind == 2) ? 0.92 : ((kind == 1) ? 0.52 : 0.30);
+    v_rippleBoost += cometBoost * ribbonWeight;
+
+    float ang = atan(pTree.z, pTree.x);
+    float lightWave = 0.5 + 0.5 * sin(u_time * 2.05 - hNorm * 14.0 + ang * 2.0 + aPhase * 0.12);
+    float twinkle = pow(lightWave, 6.0) * (kind == 11 ? 0.55 : 0.22);
+    v_rippleBoost += twinkle * smoothstep(0.85, 1.0, u_intro) * (1.0 - smoothstep(0.15, 0.85, morph));
   }
 
   vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
@@ -330,15 +345,16 @@ void main() {
   else if (kind == 0) sz *= 1.36;
   else if (kind == 13) sz *= 1.15;
   else if (kind == 1) sz *= 1.12;
-  else if (kind == 5) sz *= 1.25;
+  else if (kind == 5) sz *= 1.18;
+  else if (kind == 11) sz *= 1.0 + 0.09 * sin(u_time * 2.4 + aPhase);
 
   if (v_rippleBoost > 0.01) sz *= 1.0 + min(0.55, v_rippleBoost * 0.30);
 
   float maxSize = (kind == 6) ? 96.0
     : ((kind == 12) ? 52.0
-    : ((kind == 5) ? 16.0
+    : ((kind == 5) ? 14.0
     : ((kind == 13) ? 10.0
-    : ((kind == 11 || kind == 10) ? 24.0
+    : ((kind == 11 || kind == 10) ? 26.0
     : ((kind == 4 || kind == 7) ? 9.0 : 12.0)))));
   gl_PointSize = clamp(sz, 1.5, maxSize);
 
@@ -423,12 +439,16 @@ void main() {
     pulse = 0.70 + 0.30 * pow(0.5 + 0.5 * sin(u_time * 2.3 + v_phase * 6.8), 3.0);
     gain = 1.05;
   } else if (v_kind == 5) {
-    float a = v_phase * 1.9;
+    // 跨年星屑 / 金箔碎屑：旋转的四角星芒与细长金箔片交替闪烁
+    float a = v_phase * 1.9 + u_time * (0.55 + v_speed * 0.35);
     vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
-    float diamond = 1.0 - smoothstep(0.32, 0.63, abs(q.x) + 0.80 * abs(q.y));
-    float shape = fract(v_phase * 3.34) > 0.82 ? diamond : exp(-rr * 9.0);
-    glow = 0.60 * exp(-rr * 10.0) + 0.18 * shape;
-    gain = 0.58;
+    float star4 = exp(-abs(q.x) * 16.0) * exp(-abs(q.y) * 2.4)
+                + exp(-abs(q.y) * 16.0) * exp(-abs(q.x) * 2.4);
+    float foil = (1.0 - smoothstep(0.08, 0.22, abs(q.y))) * (1.0 - smoothstep(0.45, 0.72, abs(q.x)));
+    float shape = mix(star4, foil, step(0.62, fract(v_phase * 3.34)));
+    float spark = pow(0.5 + 0.5 * sin(u_time * (3.0 + v_speed * 2.0) + v_phase * 9.0), 4.0);
+    glow = 0.52 * exp(-rr * 10.0) + (0.20 + 0.26 * spark) * shape;
+    gain = 0.62;
   } else if (v_kind == 7 || v_kind == 10) {
     float sharp = (v_kind == 10) ? 30.0 : 24.0;
     float crossRay = exp(-abs(p.x) * sharp) * exp(-abs(p.y) * 2.6)
@@ -442,8 +462,9 @@ void main() {
     }
   } else if (v_kind == 11) {
     glow = 0.95 * exp(-rr * 9.0) + 0.07 * exp(-rr * 2.7);
-    pulse = 0.80 + 0.20 * sin(u_time * (1.1 + v_speed) + v_phase);
-    gain = 0.80;
+    float wink = pow(0.5 + 0.5 * sin(u_time * (1.5 + v_speed * 2.2) + v_phase * 3.0), 5.0);
+    pulse = 0.72 + 0.20 * sin(u_time * (1.1 + v_speed) + v_phase) + 0.36 * wink;
+    gain = 0.84;
   } else if (v_kind == 12) {
     glow = 0.25 * (1.0 - smoothstep(0.55, 1.0, sqrt(rr))) + 0.18 * exp(-rr * 3.0);
     pulse = 0.95 + 0.05 * sin(u_time * 1.3 + v_phase);
@@ -490,6 +511,7 @@ out float v_flash;
 void main() {
   float morph = smoothstep(0.0, 1.0, u_scatter);
   vec3 p = mix(position, vec3(0.0, ${STAR_SCATTER_HEIGHT}, 0.0), morph);
+  p.y += 0.055 * sin(u_time * 1.25) * (1.0 - morph);
 
   float starP = smoothstep(0.70, 0.92, u_intro) * u_countdownVisibility;
   v_flash = starP;
@@ -555,8 +577,8 @@ void main() {
 
   float r = length(p);
   float ang = atan(p.y, p.x);
-  float raysPrimary = pow(abs(cos((ang - u_time * 0.12) * 2.0)), 18.0) * exp(-r * 1.45);
-  float raysSecondary = pow(abs(cos((ang + u_time * 0.08 + 0.785398) * 2.0)), 26.0) * exp(-r * 1.95) * 0.58;
+  float raysPrimary = pow(abs(cos((ang - u_time * 0.20) * 2.0)), 18.0) * exp(-r * 1.45);
+  float raysSecondary = pow(abs(cos((ang + u_time * 0.14 + 0.785398) * 2.0)), 26.0) * exp(-r * 1.95) * 0.58;
   float flare = exp(-abs(p.y) * 22.0) * exp(-abs(p.x) * 1.35) * (0.28 + 0.06 * sin(u_time * 2.3));
   float edgeFade = (1.0 - smoothstep(1.60, 2.10, r)) * (1.0 - smoothstep(1.70, 2.10, abs(p.x)));
 
@@ -566,12 +588,13 @@ void main() {
   glow += (u_starBody * 0.24 + u_starCore * 0.08) * (raysPrimary + raysSecondary);
   glow += (u_starCore * 0.14 + u_starBody * 0.22) * flare;
   glow *= edgeFade;
-  float pulse = (0.96 + 0.04 * sin(u_time * 1.7)) * v_flash;
+  float pulse = (0.90 + 0.10 * sin(u_time * 2.1)
+    + 0.14 * pow(0.5 + 0.5 * sin(u_time * 0.9), 8.0)) * v_flash;
   fragColor = vec4((body + glow) * pulse, 1.0);
 }
 `;
 
-// 少数几片缓缓飘落的六瓣冰晶大雪花（独立点精灵，不增加主粒子着色器开销）
+// 跨年夜飘旋的金色星片 / 金箔碎屑（独立点精灵，不增加主粒子着色器开销）
 const BIG_SNOW_VS = /* glsl */ `
 uniform float u_time;
 uniform float u_pixelScale;
@@ -592,8 +615,11 @@ out float v_phase;
 
 void main() {
   vec3 p = position;
+  // 一半如烟火余烬升腾，一半如金箔彩带旋落
+  float rising = step(0.5, fract(aPhase * 0.1591549));
+  float dir = mix(-1.0, 1.0, rising);
   float drift = u_time * 0.24 + sin(u_time * 0.19) * 0.7;
-  p.y = mod(position.y - u_time * aSpeed + 30.0, 24.0) - 2.5;
+  p.y = mod(position.y + u_time * aSpeed * dir * (rising > 0.5 ? 0.85 : 0.65) + 30.0, 24.0) - 2.5;
   p.x = mod(position.x + drift * (0.6 + aSpeed * 0.3) + sin(u_time * 0.48 + aPhase) * 1.15 + 14.0, 28.0) - 14.0;
   p.z = position.z + cos(u_time * 0.36 + aPhase * 0.7) * 0.85;
 
@@ -614,11 +640,12 @@ void main() {
     * (1.0 - smoothstep(18.5, 21.3, p.y))
     * smoothstep(3.5, 7.5, clip.w);
   float introFade = smoothstep(0.18, 0.55, u_intro);
-  v_alpha = wrapFade * introFade * (1.0 - smoothstep(12.5, 14.0, abs(p.x)));
+  float twinkle = 0.78 + 0.22 * sin(u_time * (2.2 + aSpeed * 1.6) + aPhase * 5.0);
+  v_alpha = wrapFade * introFade * twinkle * (1.0 - smoothstep(12.5, 14.0, abs(p.x)));
   v_rot = aPhase + u_time * aSpin;
   v_phase = aPhase;
 
-  gl_PointSize = clamp(aSize / max(clip.w, 0.1), 0.016, 0.078) * u_pixelScale;
+  gl_PointSize = clamp(aSize / max(clip.w, 0.1), 0.020, 0.092) * u_pixelScale;
 }
 `;
 
@@ -641,25 +668,13 @@ float sdSeg(vec2 p, vec2 a, vec2 b) {
   return length(pa - ba * h);
 }
 
-float snowflakeCrystal(vec2 q) {
-  float r = length(q);
-  float a = atan(q.y, q.x);
-  const float SECTOR = 1.04719755;
-  a = abs(mod(a + 0.5 * SECTOR, SECTOR) - 0.5 * SECTOR);
-  vec2 w = r * vec2(cos(a), sin(a));
-
-  // 同一片雪花的六条主轴共享分枝比例，枝梢逐渐收细。
-  float growth = 0.5 + 0.5 * cos(v_phase * 3.0);
-  vec2 branch = vec2(0.5, 0.8660254);
-  vec2 base = vec2(0.34 + 0.06 * growth, 0.0);
-  vec2 fork = base + branch * (0.14 + 0.035 * growth);
-  float d = sdSeg(w, vec2(0.0), vec2(0.87, 0.0)) - mix(0.045, 0.016, r);
-  d = min(d, sdSeg(w, vec2(0.17, 0.0), vec2(0.1275, 0.0736)) - 0.019);
-  d = min(d, sdSeg(w, base, base + branch * (0.23 + 0.07 * growth)) - 0.024);
-  d = min(d, sdSeg(w, fork, fork + vec2(0.10, 0.0)) - 0.013);
-  d = min(d, sdSeg(w, vec2(0.58, 0.0), vec2(0.58, 0.0) + branch * (0.23 - 0.06 * growth)) - 0.021);
-  d = min(d, sdSeg(w, vec2(0.73, 0.0), vec2(0.79, 0.104)) - 0.016);
-  return d;
+float goldFoilShape(vec2 q, float phase) {
+  // 细长金箔片带轻微弯折，与四角星芒交替
+  float bend = 0.12 * q.x * q.x * sin(phase * 4.0);
+  float foil = sdSeg(vec2(q.x, q.y - bend), vec2(-0.42, 0.0), vec2(0.42, 0.0)) - 0.14;
+  vec2 s = abs(q);
+  float star = min(s.x * 5.5 + s.y * 1.6, s.y * 5.5 + s.x * 1.6) - 0.42;
+  return mix(foil, star, step(0.52, fract(phase * 1.37)));
 }
 
 void main() {
@@ -670,22 +685,23 @@ void main() {
 
   float c = cos(v_rot);
   float s = sin(v_rot);
-  // 冰晶随风轻轻倾斜，反光沿晶面移动。
+  // 金箔随风翻转，反光沿箔面移动
   float tilt = sin(v_phase + u_time * (0.58 + 0.15 * cos(v_phase)));
   vec2 q = mat2(c, -s, s, c) * uv;
   q.x /= 1.0 - 0.29 * tilt * tilt;
 
-  float d = snowflakeCrystal(q);
+  float d = goldFoilShape(q, v_phase);
   float aa = 0.65 * length(dFdx(q)) + 0.054 * v_defocus;
   float crystal = 1.0 - smoothstep(-aa, aa, d);
   float glint = 1.0 - smoothstep(0.0, 0.30, abs(dot(uv, vec2(0.8, -0.6)) - tilt));
-  float halo = exp(-max(d, 0.0) * 21.0) * 0.12;
+  float halo = exp(-max(d, 0.0) * 21.0) * 0.14;
   float mask = 1.0 - smoothstep(0.90, 1.0, r);
-  vec3 frost = mix(vec3(0.82, 0.93, 1.0), u_tint, 0.12);
+  vec3 gold = mix(vec3(1.0, 0.74, 0.30), u_tint, 0.30);
+  vec3 ember = mix(vec3(1.0, 0.42, 0.22), u_tint, 0.20);
+  vec3 base = mix(gold, ember, 0.35 + 0.35 * sin(v_phase * 2.7));
   float facing = dot(vec2(uv.x, -uv.y), v_lightDir);
   float warm = v_warmth * smoothstep(-0.48, 0.52, facing);
-  vec3 ice = mix(frost, vec3(1.0, 0.78, 0.43), warm);
-  vec3 light = ice * (crystal * (0.55 + 0.30 * warm) + halo) + vec3(0.30 * crystal * glint);
+  vec3 light = base * (crystal * (0.50 + 0.48 * warm) + halo) + vec3(0.26 * crystal * glint);
   fragColor = vec4(light * mask * v_alpha * (1.0 - 0.24 * v_defocus), 1.0);
 }
 `;
@@ -769,9 +785,9 @@ export class TreeParticles {
     }));
     this.starDepthPoints.frustumCulled = false;
 
-    // 点缀夜空与前景的大六瓣冰晶雪花
+    // 点缀夜空与前景的跨年金箔星片
     const bigRng = new RNG(992026);
-    const bigCount = 19;
+    const bigCount = 26;
     const bigPos = new Float32Array(bigCount * 3);
     const bigSize = new Float32Array(bigCount);
     const bigPhase = new Float32Array(bigCount);
@@ -781,7 +797,7 @@ export class TreeParticles {
       bigPos[i * 3] = bigRng.between(-13.5, 13.5);
       bigPos[i * 3 + 1] = bigRng.between(-2.0, 21.5);
       bigPos[i * 3 + 2] = bigRng.between(-7.0, 10.5);
-      bigSize[i] = bigRng.between(0.76, 1.40);
+      bigSize[i] = bigRng.between(0.82, 1.55);
       bigPhase[i] = bigRng.between(0, TAU);
       bigSpeed[i] = bigRng.between(0.52, 0.98);
       bigSpin[i] = (bigRng.rand() < 0.5 ? -1 : 1) * bigRng.between(0.16, 0.40);
@@ -1031,9 +1047,9 @@ export class TreeParticles {
       );
     }
 
-    // 12. 飘落雪花 (kind 5) 与前景柔焦光斑 (kind 12)
+    // 12. 跨年星屑 / 金箔碎屑 (kind 5) 与前景柔焦光斑 (kind 12)
     for (let i = 0; i < n(3200); i++) {
-      const role = rng.pick([0, 2, 1], [0.42, 0.32, 0.26]);
+      const role = rng.pick([0, 4, 2, 1], [0.36, 0.18, 0.26, 0.20]);
       add(
         rng.between(-18, 18),
         rng.between(-4, 27),
