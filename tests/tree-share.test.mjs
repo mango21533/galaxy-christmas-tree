@@ -450,7 +450,7 @@ test('sanitizeManifest rejects empty photos paired with non-empty files', () => 
 
 test('enforces maximum photos per share on client and server manifest', async () => {
   assert.equal(MAX_SHARE_PHOTOS, MAX_PHOTOS);
-  assert.ok(MAX_PHOTOS >= 40, '照片上限至少 40 张');
+  assert.ok(MAX_PHOTOS >= 50, '照片上限至少 50 张');
 
   const shareId = '95c39200-6ebb-4ee8-8fd1-fc323b236d3b';
   const makeFiles = (count) =>
