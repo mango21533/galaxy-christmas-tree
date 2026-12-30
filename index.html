@@ -229,6 +229,34 @@
     <div id="share-fallback" class="hidden"></div>
   </div>
 
+  <div id="boot-error" class="error-overlay hidden">
+    <strong>页面没能启动</strong>
+    <p id="boot-error-text">网页脚本未能加载或执行。一般是车机网络无法访问 github.io、系统时间不正确导致证书校验失败，或车机浏览器版本太旧。</p>
+    <p><a href="./car-check.html" style="color:#f8d7a3">打开车机自检页查看具体原因 →</a></p>
+    <p>可尝试：车机连接手机热点后重试 · 校正车机日期时间 · 刷新页面</p>
+  </div>
+
+  <script>
+    // 启动看门狗：不依赖 ES module，模块解析失败/资源加载失败时给出可读提示
+    (function () {
+      function check() {
+        if (window.__treeBooted) return;
+        var webglError = document.getElementById('webgl-error');
+        if (webglError && !webglError.classList.contains('hidden')) return;
+        var overlay = document.getElementById('boot-error');
+        if (overlay) overlay.classList.remove('hidden');
+      }
+      window.addEventListener('error', function (e) {
+        if (e && e.target && e.target.tagName === 'SCRIPT') {
+          var text = document.getElementById('boot-error-text');
+          if (text) text.textContent = '网页脚本加载失败：' + ((e.target && e.target.src) || '未知资源') + '。请检查车机网络是否能访问 github.io，或稍后刷新重试。';
+          check();
+        }
+      }, true);
+      setTimeout(check, 9000);
+    })();
+  </script>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

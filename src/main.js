@@ -51,6 +51,7 @@ function showFatalError(msg) {
 }
 
 async function start() {
+  window.__treeBooted = true;
   const sound = new SoundEngine({ deferStart: true });
   // 尽量免手势自动播放：页面加载、首帧、切回前台时主动尝试恢复音频
   const autoPlayMusic = () => {

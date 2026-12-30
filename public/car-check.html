@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="referrer" content="no-referrer" />
+<title>车机打开自检 · 星河跨年树</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #070509; color: #f4e6d2;
+    font: 16px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 24px; color: #f8d7a3; margin: 0 0 6px; }
+  .sub { color: #a99a90; font-size: 14px; margin: 0 0 20px; }
+  .clock { font-size: 20px; color: #f8d7a3; margin: 0 0 18px; }
+  .row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; margin-bottom: 8px;
+    border: 1px solid rgba(248,215,163,.18); border-radius: 10px; background: rgba(255,255,255,.03); }
+  .row .tag { flex: 0 0 68px; text-align: center; border-radius: 6px; font-size: 13px; font-weight: bold;
+    padding: 2px 0; background: #3a3a3a; color: #ddd; }
+  .row .tag.ok { background: #1d5c3a; color: #d8ffe8; }
+  .row .tag.bad { background: #8a2c2c; color: #ffe0e0; }
+  .row .tag.wait { background: #4a4226; color: #ffe9b0; }
+  .row .body { flex: 1; min-width: 0; }
+  .row .name { font-weight: bold; }
+  .row .desc { font-size: 13px; color: #b3a49a; word-break: break-all; }
+  .result { margin-top: 22px; padding: 18px; border-radius: 12px; border: 1px solid rgba(248,215,163,.4);
+    background: rgba(248,215,163,.07); font-size: 18px; line-height: 1.8; }
+  .result small { display: block; color: #b3a49a; font-size: 14px; margin-top: 8px; }
+  a { color: #f8d7a3; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>车机打开自检</h1>
+  <p class="sub">能打开本页，说明车机网络和系统时间基本正常。下面逐项检查主页为什么打不开，请截图此页反馈。</p>
+  <p class="clock" id="clock">读取设备时间…</p>
+  <div id="rows"></div>
+  <div class="result" id="result">正在检测…<small>检测约需 10 秒，请稍候。</small></div>
+</div>
+<script>
+(function () {
+  var rows = document.getElementById('rows');
+  var result = document.getElementById('result');
+  var checks = [];
+  function add(name, status, desc) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    var tag = document.createElement('span');
+    tag.className = 'tag ' + (status === true ? 'ok' : status === false ? 'bad' : 'wait');
+    tag.textContent = status === true ? '正常' : status === false ? '异常' : '检测中';
+    var body = document.createElement('div');
+    body.className = 'body';
+    var n = document.createElement('div'); n.className = 'name'; n.textContent = name;
+    var d = document.createElement('div'); d.className = 'desc'; d.textContent = desc || '';
+    body.appendChild(n); body.appendChild(d);
+    row.appendChild(tag); row.appendChild(body); rows.appendChild(row);
+    var item = { name: name, status: status, desc: desc, el: row, tag: tag, descEl: d };
+    checks.push(item);
+    return item;
+  }
+  function set(item, status, desc) {
+    item.status = status;
+    item.tag.className = 'tag ' + (status === true ? 'ok' : status === false ? 'bad' : 'wait');
+    item.tag.textContent = status === true ? '正常' : status === false ? '异常' : '检测中';
+    if (desc) item.descEl.textContent = desc;
+  }
+  function conclusion() {
+    var text = '', hint = '';
+    var bad = [], pending = 0;
+    for (var i = 0; i < checks.length; i++) {
+      if (checks[i].status === false) bad.push(checks[i].name);
+      if (checks[i].status === null) pending++;
+    }
+    if (pending) { result.textContent = '正在检测…（剩余 ' + pending + ' 项，请稍候）'; return; }
+    var clock = document.getElementById('clock');
+    if (bad.length === 0) {
+      text = '环境检测全部通过：主页所需的网络、时间和浏览器能力都正常。';
+      hint = '若主页仍然打不开，请截图「主页画面」和本页一起反馈。也可以试试刷新一次，或关闭车机浏览器的省流量/极速模式。';
+    } else {
+      text = '发现 ' + bad.length + ' 项异常：' + bad.join('、');
+      hint = '按下面各「异常」行的说明处理后，再打开主页：https://mango21533.github.io/galaxy-christmas-tree/';
+    }
+    result.innerHTML = '';
+    result.appendChild(document.createTextNode(text));
+    var small = document.createElement('small');
+    small.textContent = hint;
+    result.appendChild(small);
+    var a = document.createElement('a');
+    a.href = './'; a.textContent = '→ 直接打开主页试试';
+    a.style.display = 'block'; a.style.marginTop = '10px'; a.style.fontSize = '15px';
+    result.appendChild(a);
+  }
+
+  // 1. 设备时间
+  var now = new Date();
+  var year = now.getFullYear();
+  var timeOk = year >= 2025 && year <= 2028;
+  document.getElementById('clock').textContent = '车机当前时间：' + now.toLocaleString() + '（' + now.getTimezoneOffset() / -60 + ' 时区）';
+  add('系统日期时间', timeOk, timeOk ? '时间正常，HTTPS 证书与倒计时可按此时间计算。' : '车机年份 ' + year + ' 明显不对：会导致 HTTPS 证书校验失败（网页直接打不开），倒计时也会错。请到车机设置里校正日期时间/时区。');
+
+  // 2. UA / 浏览器版本
+  var ua = navigator.userAgent;
+  var m = /Chrome\/(\d+)/.exec(ua) || /Chromium\/(\d+)/.exec(ua);
+  var ver = m ? parseInt(m[1], 10) : null;
+  var uaOk = ver === null || ver >= 90;
+  add('浏览器版本', uaOk, 'UA: ' + ua + (ver ? '（Chromium ' + ver + '）' : '') + (uaOk ? '' : ' —— 版本偏旧，可能不支持新版网页语法或 WebGL2，建议升级车机浏览器/系统。'));
+
+  // 3. 现代 JS 语法（主页脚本用到的特性）
+  var syntaxOk = true, syntaxDesc = [];
+  try { new Function('var a = 1; return a?.toString() ?? "";'); } catch (e) { syntaxOk = false; syntaxDesc.push('可选链/空值合并'); }
+  try { new Function('class A { #x = 1; get() { return this.#x; } }'); } catch (e) { syntaxOk = false; syntaxDesc.push('类私有字段'); }
+  try { new Function('return typeof Promise !== "undefined" && typeof fetch === "function"'); } catch (e) { syntaxOk = false; syntaxDesc.push('Promise/fetch'); }
+  add('网页语法兼容', syntaxOk, syntaxOk ? '浏览器能解析主页脚本所需的新语法。' : '不支持：' + syntaxDesc.join('、') + '。主页脚本会直接报语法错误导致黑屏，需升级车机浏览器。');
+
+  // 4. ES module
+  var moduleOk = 'noModule' in HTMLScriptElement.prototype;
+  add('ES 模块支持', moduleOk, moduleOk ? '支持 type="module"，主页脚本可加载。' : '车机浏览器不支持 ES 模块，主页脚本完全不会执行。需要升级浏览器。');
+
+  // 5. WebGL
+  var gl2 = null, gl1 = null;
+  try { var c = document.createElement('canvas'); gl2 = c.getContext('webgl2'); } catch (e) {}
+  try { var c2 = document.createElement('canvas'); gl1 = c2.getContext('webgl') || c2.getContext('experimental-webgl'); } catch (e) {}
+  add('WebGL2（3D 场景必需）', !!gl2, gl2 ? '支持，3D 星河树可以启动。' : '不支持 WebGL2 —— 主页会显示「无法启动 3D 星河场景」。常见原因是车机浏览器版本旧或硬件加速被关闭，请开启硬件加速/升级系统后再试。');
+  add('WebGL1', !!gl1, gl1 ? '支持（仅供参考）' : '不支持（仅供参考）');
+
+  // 6. 主页与主脚本资源可达性
+  var net = add('主站资源加载', null, '正在请求主页与主脚本…');
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', './?t=' + Date.now(), true);
+  xhr.timeout = 12000;
+  xhr.onload = function () {
+    var html = xhr.responseText || '';
+    var mm = /assets\/main-[A-Za-z0-9_-]+\.js/.exec(html);
+    if (!mm) { set(net, false, '主页返回 ' + xhr.status + '，但未找到主脚本引用（可能被网络劫持/缓存了旧页面）。'); conclusion(); return; }
+    var xhr2 = new XMLHttpRequest();
+    var t0 = Date.now();
+    xhr2.open('GET', './' + mm[0], true);
+    xhr2.timeout = 15000;
+    xhr2.onload = function () {
+      var ms = Date.now() - t0;
+      set(net, xhr2.status >= 200 && xhr2.status < 300, '主页与主脚本 ' + mm[0] + ' 均可访问（' + xhr2.status + '，' + ms + 'ms）。');
+      conclusion();
+    };
+    xhr2.onerror = function () { set(net, false, '主脚本 ' + mm[0] + ' 加载失败：车机网络无法访问 github.io 资源，可换手机热点重试。'); conclusion(); };
+    xhr2.ontimeout = function () { set(net, false, '主脚本加载超时（>15 秒）：车机网络访问 github.io 太慢，建议换网络。'); conclusion(); };
+    xhr2.send();
+  };
+  xhr.onerror = function () { set(net, false, '主页请求失败：车机网络异常或被拦截。'); conclusion(); };
+  xhr.ontimeout = function () { set(net, false, '主页请求超时（>12 秒）：车机网络访问 github.io 太慢。'); conclusion(); };
+  xhr.send();
+
+  // 7. 云端服务连通（仅供参考）
+  var cloud = add('云端服务连通', null, '正在请求 Supabase…');
+  var xhr3 = new XMLHttpRequest();
+  xhr3.open('GET', 'https://nrotnsxsqgjbicytllms.supabase.co/functions/v1/tree-share', true);
+  xhr3.timeout = 10000;
+  xhr3.onload = function () { set(cloud, true, '云端返回 ' + xhr3.status + '，扫码上传/照片同步可用。'); conclusion(); };
+  xhr3.onerror = function () { set(cloud, false, '云端请求失败（仅影响扫码上传照片，不影响主页打开）。'); conclusion(); };
+  xhr3.ontimeout = function () { set(cloud, false, '云端请求超时（仅影响扫码上传照片）。'); conclusion(); };
+  xhr3.send();
+
+  setTimeout(conclusion, 17000);
+})();
+</script>
+</body>
+</html>
