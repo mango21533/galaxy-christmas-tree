@@ -622,7 +622,7 @@ export class Controls {
       });
 
       card.appendChild(img);
-      if (!this.shared) card.appendChild(del);
+      if (!this.shared && !item.id.startsWith('room-')) card.appendChild(del);
       this.photoGrid.appendChild(card);
     }
   }
@@ -951,8 +951,11 @@ export class Controls {
 
     this.btnPhotoClear?.addEventListener('click', async () => {
       await this.photoStore?.clear();
-      this.experience.photoWall.clear();
-      if (this.experience.mode === 'FOCUS') {
+      // 只清空本机上传的照片；扫码上传的照片归云端房间管理，保留显示
+      for (const item of [...this.experience.photoWall.items]) {
+        if (!item.id.startsWith('room-')) this.experience.photoWall.removePhoto(item.id);
+      }
+      if (this.experience.mode === 'FOCUS' && !this.experience.photoWall.items.some((it) => it.id === this.experience.focusedPhotoId)) {
         this.experience.exitFocus();
       }
       this._setPhotoModalStatus('');

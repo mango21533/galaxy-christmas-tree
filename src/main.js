@@ -191,6 +191,7 @@ async function start() {
       onPhotosChanged: () => controls.refreshPhotoUI(),
       onStatus: () => {},
     });
+    roomDialog.start();
     btnRoomUpload.addEventListener('click', () => roomDialog.open());
   }
 
