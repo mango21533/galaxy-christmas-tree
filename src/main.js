@@ -165,12 +165,23 @@ async function start() {
     },
   });
 
+  // 车机本地模式：启用「扫码上传」房间。分享模式下隐藏该按钮。
+  const btnRoomUpload = document.getElementById('btn-room-upload');
+  const roomDialog = !sharedTree && btnRoomUpload
+    ? new RoomUploadDialog({
+      experience,
+      onPhotosChanged: () => controls?.refreshPhotoUI(),
+      onStatus: () => {},
+    })
+    : null;
+
   controls = new Controls({
     experience,
     handController,
     photoStore,
     sharedTree,
     sound,
+    roomDialog,
     onOpeningPlaybackChange: syncPlayback,
   });
 
@@ -181,18 +192,11 @@ async function start() {
     () => controls.setToolbarHidden(true)
   );
 
-  // 车机本地模式：启用「扫码上传」房间。分享模式下隐藏该按钮。
-  const btnRoomUpload = document.getElementById('btn-room-upload');
-  if (sharedTree || !btnRoomUpload) {
-    btnRoomUpload?.classList.add('hidden');
-  } else {
-    const roomDialog = new RoomUploadDialog({
-      experience,
-      onPhotosChanged: () => controls.refreshPhotoUI(),
-      onStatus: () => {},
-    });
+  if (roomDialog && btnRoomUpload) {
     roomDialog.start();
     btnRoomUpload.addEventListener('click', () => roomDialog.open());
+  } else {
+    btnRoomUpload?.classList.add('hidden');
   }
 
   // 跨年倒计时阶段自动处于星云散开态，用户仍可手动切换

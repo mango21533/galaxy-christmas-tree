@@ -25,12 +25,13 @@ const DEFAULT_BLESSING = {
 };
 
 export class Controls {
-  constructor({ experience, handController, photoStore, sharedTree, sound = null, onOpeningPlaybackChange }) {
+  constructor({ experience, handController, photoStore, sharedTree, sound = null, roomDialog = null, onOpeningPlaybackChange }) {
     this.experience = experience;
     this.handController = handController;
     this.photoStore = photoStore;
     this.sound = sound;
     this.shared = Boolean(sharedTree);
+    this.roomDialog = roomDialog;
     this.openingPlaying = false;
     this.onOpeningPlaybackChange = onOpeningPlaybackChange;
 
@@ -583,7 +584,7 @@ export class Controls {
     if (!count) {
       const empty = document.createElement('div');
       empty.className = 'photo-empty';
-      empty.textContent = '暂无挂件照片，点击「上传照片」即可添加到跨年树。';
+      empty.textContent = '暂无挂件照片，点击「上传照片」或「扫码上传」即可添加到跨年树。';
       this.photoGrid.appendChild(empty);
       return;
     }
@@ -950,16 +951,29 @@ export class Controls {
     });
 
     this.btnPhotoClear?.addEventListener('click', async () => {
-      await this.photoStore?.clear();
-      // 只清空本机上传的照片；扫码上传的照片归云端房间管理，保留显示
-      for (const item of [...this.experience.photoWall.items]) {
-        if (!item.id.startsWith('room-')) this.experience.photoWall.removePhoto(item.id);
+      if (this._clearingPhotos) return;
+      this._clearingPhotos = true;
+      if (this.btnPhotoClear) this.btnPhotoClear.disabled = true;
+      this._setPhotoModalStatus('正在清空照片…');
+      try {
+        // 先让云端房间发布空快照（二维码不变，之后仍可继续扫码上传）。
+        // 云端失败时中止，避免只清了本地、下一轮轮询又把照片同步回来。
+        if (this.roomDialog) await this.roomDialog.clearAllPhotos();
+        await this.photoStore?.clear();
+        for (const item of [...this.experience.photoWall.items]) {
+          this.experience.photoWall.removePhoto(item.id);
+        }
+        if (this.experience.mode === 'FOCUS' && !this.experience.photoWall.items.some((it) => it.id === this.experience.focusedPhotoId)) {
+          this.experience.exitFocus();
+        }
+        this._setPhotoModalStatus('');
+      } catch (err) {
+        this._setPhotoModalStatus(String(err?.message || '清空失败，请检查网络后重试'));
+      } finally {
+        this._clearingPhotos = false;
+        if (this.btnPhotoClear) this.btnPhotoClear.disabled = false;
+        this.refreshPhotoUI();
       }
-      if (this.experience.mode === 'FOCUS' && !this.experience.photoWall.items.some((it) => it.id === this.experience.focusedPhotoId)) {
-        this.experience.exitFocus();
-      }
-      this._setPhotoModalStatus('');
-      this.refreshPhotoUI();
     });
 
     this.btnReset.addEventListener('click', () => {

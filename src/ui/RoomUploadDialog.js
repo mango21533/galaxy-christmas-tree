@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { APP_CONFIG } from '../config/app.config.js';
 import { loadOrCreateRoom, renewRoom, roomUploadUrl } from '../storage/RoomSession.js';
-import { readTreeShare, requestTreeShare } from '../storage/TreeShare.js';
+import { clearTreeSharePhotos, readTreeShare, requestTreeShare } from '../storage/TreeShare.js';
 import {
   clearCachedRoomPhotos,
   loadCachedRoomPhotos,
@@ -38,6 +38,8 @@ export class RoomUploadDialog {
     this.inFlight = false;
     this.started = false;
     this.lastSignature = null;
+    this.clearing = false;
+    this.epoch = 0;
     this.addQueue = [];
     this.addTimer = null;
     this.pendingIds = new Set();
@@ -128,6 +130,7 @@ export class RoomUploadDialog {
 
   async renew() {
     const oldRoom = this.room;
+    this.epoch++;
     // 移除本房间旧照片与缓存，再换新房间（旧房间尽力通知云端回收，释放配额）
     this._clearRoomPhotos();
     this.room = renewRoom();
@@ -148,6 +151,27 @@ export class RoomUploadDialog {
     await this._renderQr();
     this._setStatus('已生成新二维码，请用手机重新扫码。');
     await this.poll(true);
+  }
+
+  /**
+   * 清空全部扫码照片（车机「清空」按钮调用）：
+   * 1. 让云端房间发布空快照——二维码/房间凭证不变，之后仍可继续扫码上传，旧照片由云端回收；
+   * 2. 移除照片墙上的房间照片，清掉同步队列与本机缓存，避免下一轮轮询又把照片同步回来。
+   */
+  async clearAllPhotos() {
+    this.clearing = true;
+    this.epoch++;
+    try {
+      await clearTreeSharePhotos(this.room);
+      this.lastSignature = '';
+      this.wantedIds = new Set();
+      this._clearRoomPhotos();
+      await clearCachedRoomPhotos();
+    } finally {
+      this.clearing = false;
+    }
+    this.onPhotosChanged?.();
+    if (this.dialogOpen) this._setStatus('已清空全部照片，可继续用手机扫码上传。');
   }
 
   _clearRoomPhotos() {
@@ -197,10 +221,13 @@ export class RoomUploadDialog {
   }
 
   async poll(manual = false) {
-    if (this.inFlight) return;
+    if (this.inFlight || this.clearing) return;
     this.inFlight = true;
+    const epoch = this.epoch;
     try {
       const snapshot = await readTreeShare(this.room.shareId);
+      // 请求期间用户点了清空或换了房间，丢弃这份过期快照，避免把已清空的照片又同步回来
+      if (epoch !== this.epoch) return;
       const photos = Array.isArray(snapshot?.photos) ? snapshot.photos : [];
       // 只比较稳定的照片标识（去掉每次都会变化的签名 token），避免每 4 秒整组重载
       const signature = roomPhotoSignature(photos);

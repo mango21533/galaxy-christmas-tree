@@ -280,3 +280,38 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
     throw error;
   }
 }
+
+/**
+ * 清空房间里的全部照片：用空照片清单重新发布同一个房间。
+ * - targetId 仍是车机房间的 shareId，二维码与房间凭证继续有效，之后可照常扫码上传；
+ * - 云端快照的 photos 变成空数组，旧照片对象会被云端回收，不占配额；
+ * - 房间从未发布过照片时视为已清空。
+ */
+export async function clearTreeSharePhotos(credentials, { request = requestTreeShare } = {}) {
+  if (!isRoomCredentials(credentials)) throw new Error('房间凭证无效，请重新打开扫码上传');
+  let greeting = 'Happy New Year 2027';
+  let blessing = { to: '', lines: [] };
+  let themeId = 'newYearGold';
+  try {
+    const snapshot = await readTreeShare(credentials.shareId, { request });
+    if (snapshot?.greeting) greeting = snapshot.greeting;
+    if (snapshot?.blessing) blessing = snapshot.blessing;
+    if (snapshot?.themeId) themeId = snapshot.themeId;
+  } catch (error) {
+    const msg = String(error?.message || '');
+    // 房间还没有任何照片时云端返回“尚未分享/已失效”，无需再发布空快照
+    if (/尚未分享|已失效|404/.test(msg)) return true;
+    throw error;
+  }
+  const auth = {
+    browserId: credentials.browserId,
+    browserKey: credentials.browserKey,
+    // 每次清空用新的上传会话，通过 targetId 固定写回房间共享的 shareId
+    shareId: randomUuid(),
+    managementKey: credentials.managementKey,
+  };
+  const manifest = { greeting, blessing, themeId, photos: [], files: [] };
+  await request({ action: 'begin', ...auth, targetId: credentials.shareId, manifest });
+  await request({ action: 'finish', ...auth });
+  return true;
+}
