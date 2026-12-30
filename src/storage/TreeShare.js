@@ -2,6 +2,8 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config/supabase.js';
 import { normalizeImageFile } from './PhotoStore.js';
 
 export const MAX_SHARE_PHOTOS = 50;
+/** 上传并发数：多张照片并行上传，明显缩短等待时间；后端按 fileId 加锁，允许同会话并发 */
+const UPLOAD_CONCURRENCY = 3;
 const IDENTITY_KEY = 'galaxy_tree_share_identity';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const key = /^[a-f0-9]{64}$/;
@@ -216,7 +218,10 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
   const manifest = { greeting, blessing, themeId, photos: [], files: [] };
   const images = new Map();
   for (const [index, url] of photos.entries()) {
-    onProgress('正在整理照片 ' + (index + 1) + ' / ' + photos.length + '…');
+    onProgress(
+      '正在整理照片 ' + (index + 1) + ' / ' + photos.length + '…',
+      { phase: 'prepare', done: index + 1, total: photos.length }
+    );
     const dataUrl = await compress(url);
     const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (char) => char.charCodeAt(0));
     const sha256 = await digest(bytes);
@@ -257,19 +262,40 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
   const auth = { ...identity, ...draft };
 
   try {
-    onProgress('正在检查云端空间…');
+    onProgress('正在检查云端空间…', { phase: 'begin' });
     const beginInput = credentials
       ? { action: 'begin', ...auth, targetId: credentials.shareId, manifest }
       : { action: 'begin', ...auth, manifest };
     const { uploadedIds } = await request(beginInput);
     const uploaded = new Set(uploadedIds);
-    for (const { file, dataUrl } of images.values()) {
-      if (uploaded.has(file.fileId)) continue;
-      onProgress('正在上传照片 ' + (uploaded.size + 1) + ' / ' + images.size + '…');
-      await request({ action: 'upload', ...auth, fileId: file.fileId, dataUrl });
-      uploaded.add(file.fileId);
-    }
-    onProgress('正在发布跨年树…');
+    const queue = [...images.values()].filter(({ file }) => !uploaded.has(file.fileId));
+    const total = images.size;
+    let done = total - queue.length;
+    const reportUpload = () => onProgress(
+      '正在上传照片 ' + done + ' / ' + total + '…',
+      { phase: 'upload', done, total }
+    );
+    if (queue.length) reportUpload();
+    // 并发上传（默认 3 路），失败即停止派发后续任务
+    let failure = null;
+    const worker = async () => {
+      while (!failure && queue.length) {
+        const { file, dataUrl } = queue.shift();
+        try {
+          await request({ action: 'upload', ...auth, fileId: file.fileId, dataUrl });
+        } catch (error) {
+          failure = error || new Error('照片上传失败，请重试');
+          return;
+        }
+        done += 1;
+        reportUpload();
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(UPLOAD_CONCURRENCY, queue.length) }, () => worker())
+    );
+    if (failure) throw failure;
+    onProgress('正在发布跨年树…', { phase: 'finish' });
     const { shareId } = await request({ action: 'finish', ...auth });
     if (draftKey) storage.removeItem(draftKey);
     return shareId;
